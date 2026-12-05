@@ -5,8 +5,8 @@ title: Home
 
 <div class="home">
   <p class="eyebrow">~/notes</p>
-  <h1>Hi, I'm Kyungbin.</h1>
-  <p class="lede">{{ site.description }} Written mostly for future me, shared in case it helps you.</p>
+  <h1>Notes on building and learning.</h1>
+  <p class="lede">Ideas, explorations, and practical notes on software engineering and AI.</p>
   <p class="stats"><span>{{ site.posts.size }} notes</span><span>{{ site.categories.size }} topics</span><span>{{ site.tags.size }} tags</span><span>updated {{ site.posts.first.date | date: "%b %-d, %Y" }}</span></p>
 
   <section>
