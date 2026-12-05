@@ -216,7 +216,7 @@ function initGraph(notes) {
       var score = shared.reduce(function (sum, tag) { return sum + 1 / (frequency.get(tag) - 1); }, 0);
       matches.push({ note: note, shared: shared, score: score });
     });
-    matches.sort(function (a, b) { return b.score - a.score || b.shared.length - a.shared.length; });
+    matches.sort(function (a, b) { return b.shared.length - a.shared.length || b.score - a.score; });
     if (!picker && !matches.length) return;
     panel.hidden = false;
     var root = document.createElement('p');
