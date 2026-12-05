@@ -50,9 +50,12 @@
     var b = document.createElement('button');
     b.className = 'copy'; b.type = 'button'; b.textContent = 'copy';
     b.addEventListener('click', function () {
-      navigator.clipboard.writeText(pre.innerText).then(function () {
-        b.textContent = 'copied'; setTimeout(function () { b.textContent = 'copy'; }, 1200);
-      });
+      var code = pre.querySelector('code');
+      var text = code ? code.innerText : Array.from(pre.childNodes).filter(function (node) { return node !== b; }).map(function (node) { return node.textContent; }).join('');
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { b.textContent = 'copy failed'; return; }
+      navigator.clipboard.writeText(text).then(function () {
+        b.textContent = 'copied';
+      }).catch(function () { b.textContent = 'copy failed'; });
     });
     pre.appendChild(b);
   });
