@@ -18,6 +18,21 @@
   });
   backdrop.addEventListener('click', closeNav);
 
+  // Remember the folders opened by the reader, while keeping the current note visible.
+  var groups = document.querySelectorAll('.sb-group');
+  var opened = [];
+  try { opened = JSON.parse(localStorage.getItem('kb-open-folders') || '[]'); } catch (e) {}
+  if (!Array.isArray(opened)) opened = [];
+  groups.forEach(function (group) {
+    group.open = opened.indexOf(group.dataset.group) !== -1 || !!group.querySelector('.sb-link.active');
+    group.querySelector('summary').addEventListener('click', function () {
+      var name = group.dataset.group;
+      opened = opened.filter(function (item) { return item !== name; });
+      if (!group.open) opened.push(name);
+      try { localStorage.setItem('kb-open-folders', JSON.stringify(opened)); } catch (e) {}
+    });
+  });
+
   // Keep the active note visible in the tree
   var active = $('.sb-nav .sb-link.active');
   if (active && active.scrollIntoView) active.scrollIntoView({ block: 'center' });
