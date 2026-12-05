@@ -481,3 +481,7 @@ pre .copy:hover { color: var(--fg); }
 .callout-example .callout-title { color: var(--orange); }
 .note-body blockquote.callout-quote { border-left-color: var(--fg-faint); background: var(--bg-code); }
 .callout-quote .callout-title { color: var(--fg-muted); }
+
+.reading-action { color: var(--fg); background: var(--bg-side); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; margin: 0 8px 12px 0; cursor: pointer; font: inherit; }
+.reading-action:hover { background: var(--bg-hover); }
+.search-match { background: var(--mark); color: inherit; border-radius: 2px; }

@@ -11,6 +11,9 @@ layout: default
 
   <header class="note-head">
     <h1>{{ page.title }}</h1>
+    <button type="button" class="reading-action" data-bookmark hidden aria-pressed="false">☆ Save note</button>
+    <button type="button" class="reading-action" data-resume hidden>Continue reading</button>
+    <p data-search-status role="status" hidden></p>
     <div class="note-meta">
       <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%b %-d, %Y" }}</time>
       <span class="dot">·</span>
@@ -32,25 +35,6 @@ layout: default
 
   <footer class="note-foot">
     {% include note-graph.html %}
-
-    {% assign related = "" | split: "" %}
-    {% for other in site.posts %}
-      {% if other.url == page.url %}{% continue %}{% endif %}
-      {% assign hit = false %}
-      {% for t in page.tags %}{% if other.tags contains t %}{% assign hit = true %}{% endif %}{% endfor %}
-      {% for c in page.categories %}{% if other.categories contains c %}{% assign hit = true %}{% endif %}{% endfor %}
-      {% if hit %}{% assign related = related | push: other %}{% endif %}
-    {% endfor %}
-    {% if related.size > 0 %}
-    <section class="related">
-      <p class="label">Linked notes</p>
-      <ul>
-        {% for r in related limit: 6 %}
-        <li><a href="{{ r.url | relative_url }}">{{ r.title }}</a><span class="muted">{{ r.categories | first }}</span></li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
 
     <nav class="pager" aria-label="Adjacent notes">
       {% if page.previous %}<a class="prev" href="{{ page.previous.url | relative_url }}"><span class="label">← Older</span>{{ page.previous.title }}</a>{% else %}<span></span>{% endif %}

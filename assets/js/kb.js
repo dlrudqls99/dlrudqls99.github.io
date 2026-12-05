@@ -90,7 +90,8 @@
     cursor = 0;
     if (!results.length) { list.innerHTML = '<li class="empty">No notes match.</li>'; return; }
     list.innerHTML = results.map(function (p, i) {
-      return '<li role="option"' + (i === 0 ? ' class="on"' : '') + '><a href="' + p.url + '">' +
+      var url = p.url + (q ? '?find=' + encodeURIComponent(input.value.trim()) : '');
+      return '<li role="option"' + (i === 0 ? ' class="on"' : '') + '><a href="' + esc(url) + '">' +
         '<span class="t">' + esc(p.title) + '</span><span class="m">' + esc(p.category || '') + ' · ' + p.date + '</span>' +
         (q ? '<span class="x">' + snippet(esc(p.body), q) + '</span>' : '') + '</a></li>';
     }).join('');
@@ -106,7 +107,7 @@
   input.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
-    else if (e.key === 'Enter' && results[cursor]) { e.preventDefault(); location.href = results[cursor].url; }
+    else if (e.key === 'Enter' && results[cursor]) { e.preventDefault(); list.querySelectorAll('li[role=option] a')[cursor].click(); }
   });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
   document.addEventListener('keydown', function (e) {
