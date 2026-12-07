@@ -1,7 +1,0 @@
-<div class="note-connections" data-note="{{ page.url | relative_url | escape }}" hidden>
-  {% if page.layout != 'post' %}
-  <label>Explore connections for <select id="graph-focus"></select></label>
-  {% endif %}
-  <div id="graph-neighbors"></div>
-</div>
-<script defer data-index="{{ '/graph.json' | relative_url }}" src="{{ '/assets/js/note-graph.js' | relative_url }}?v=20261205"></script>

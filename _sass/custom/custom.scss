@@ -1,4 +1,4 @@
-/* Knowledge-base theme: San Marcos Sunset — dark "Night" / light "Day"
+/* Knowledge-base theme: San Marcos Sunset — Night, Day, Golden Gate Dusk, Palo Alto Blush
    A California sunset palette: a magenta → violet → orange sunset over deep
    plum, with teal accents, inspired by evenings in San Marcos, California.
    Sunset gradient #FF5C8A · #A855F7 · #FF9E57, teal #2DD4BF.
@@ -17,7 +17,7 @@
   --sunset: linear-gradient(92deg, #ff5c8a 0%, #a855f7 52%, #ff9e57 100%);
 }
 
-[data-theme="dark"] {
+[data-theme="night"] {
   color-scheme: dark;
   --bg: #180b2a;
   --bg-side: #130920;
@@ -40,7 +40,7 @@
   --sunset-text: linear-gradient(92deg, #ff5c8a 0%, #a855f7 52%, #ff9e57 100%);
 }
 
-[data-theme="light"] {
+[data-theme="day"] {
   color-scheme: light;
   --bg: #fff8ee;
   --bg-side: #fcedda;
@@ -61,6 +61,54 @@
   --mark: #facde0;
   --shadow: 0 16px 48px rgba(94, 35, 74, .16);
   --sunset-text: linear-gradient(92deg, #da2a74 0%, #7c3aed 52%, #e87f1f 100%);
+}
+
+[data-theme="golden-gate-dusk"] {
+  color-scheme: dark;
+  --bg: #0a1a2a;
+  --bg-side: #071220;
+  --bg-code: #05101c;
+  --bg-hover: #143046;
+  --bg-active: #1d4258;
+  --fg: #f6ede6;
+  --fg-muted: #c5a3a5;
+  --fg-faint: #87919c;
+  --border: #1e3a52;
+  --accent: #f49bab;
+  --accent-2: #7cc4ff;
+  --green: #4ec9a7;
+  --pink: #ef7d9b;
+  --orange: #ef8354;
+  --yellow: #f2c078;
+  --red: #f28a6b;
+  --mark: #674034;
+  --shadow: 0 16px 48px rgba(2, 7, 13, .68);
+  --sunset: linear-gradient(92deg, #7cc4ff, #f49bab 55%, #ef8354);
+  --sunset-text: var(--sunset);
+}
+
+[data-theme="palo-alto-blush"] {
+  color-scheme: light;
+  --bg: #fdf0ec;
+  --bg-side: #fae3dd;
+  --bg-code: #f9e2db;
+  --bg-hover: #f7d9d2;
+  --bg-active: #f3c3cd;
+  --fg: #16303f;
+  --fg-muted: #3d5a6b;
+  --fg-faint: #77555e;
+  --border: #eec9c0;
+  --accent: #a93b57;
+  --accent-2: #1f6f9f;
+  --green: #0e7062;
+  --pink: #a93b57;
+  --orange: #a84b19;
+  --yellow: #826010;
+  --red: #a83525;
+  --mark: #f3c3cd;
+  --shadow: 0 16px 48px rgba(124, 53, 64, .18);
+  --sunset: linear-gradient(92deg, #c94f6d, #d96f26 55%, #15957e);
+  --sunset-text: linear-gradient(92deg, #a93b57, #a84b19 55%, #0e7062);
 }
 
 ::selection { background: #ff5c8a; color: #fff; }
@@ -175,6 +223,37 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .sb-me { display: flex; align-items: center; gap: 8px; color: var(--fg-muted); font-size: 13px; }
 .sb-me img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 .sb-me:hover { color: var(--fg); text-decoration: none; }
+
+/* A single color-picker icon until the reader opens it. */
+.theme-picker { position: relative; flex: none; }
+.theme-picker summary { list-style: none; }
+.theme-picker summary::-webkit-details-marker { display: none; }
+.theme-picker :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-options {
+  position: absolute; z-index: 5; inset: auto 0 calc(100% + 6px) auto;
+  min-width: max-content; padding: 4px;
+  color: var(--fg); background: var(--bg-side); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.theme-options button {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 36px; padding: 5px 8px;
+  border: 0; border-radius: var(--radius); color: inherit; background: transparent;
+  font: 13px var(--font); text-align: left; cursor: pointer;
+}
+.theme-options button:hover { background: var(--bg-hover); }
+.theme-options button[aria-pressed="true"] { background: var(--bg-active); }
+.theme-swatch {
+  width: 16px; height: 16px; flex: none; border-radius: 50%;
+  border: 1px solid var(--fg-faint);
+  background: linear-gradient(135deg, var(--sample-bg) 49%, var(--sample-accent) 50%);
+}
+[data-set-theme="night"] { --sample-bg: #180b2a; --sample-accent: #ff75b1; }
+[data-set-theme="day"] { --sample-bg: #fff8ee; --sample-accent: #cc227d; }
+[data-set-theme="golden-gate-dusk"] { --sample-bg: #0a1a2a; --sample-accent: #f49bab; }
+[data-set-theme="palo-alto-blush"] { --sample-bg: #fdf0ec; --sample-accent: #c94f6d; }
+.theme-check { margin-left: auto; color: var(--accent); visibility: hidden; }
+[aria-pressed="true"] .theme-check { visibility: visible; }
 
 .topbar { display: none; }
 .backdrop { display: none; }
@@ -368,12 +447,17 @@ pre .copy:hover { color: var(--fg); }
     height: 48px; padding: 0 8px;
     background: var(--bg-side); border-bottom: 1px solid var(--border);
   }
+  .topbar-actions { display: flex; align-items: center; }
+  .topbar .icon-btn { width: 44px; height: 44px; }
+  .topbar .theme-options { inset: calc(100% + 6px) 0 auto auto; }
+  .topbar .theme-options button { min-height: 44px; }
   .topbar-title { font: 600 14px var(--mono); color: var(--fg); }
   .sidebar {
     position: fixed; top: 0; left: 0; z-index: 30;
     transform: translateX(-100%); transition: transform .2s ease;
     box-shadow: var(--shadow);
   }
+  .sidebar .theme-picker { display: none; }
   .nav-open .sidebar { transform: none; }
   .backdrop { position: fixed; inset: 0; z-index: 25; background: rgba(0, 0, 0, .45); }
   .nav-open .backdrop { display: block; }
@@ -428,19 +512,6 @@ pre .copy:hover { color: var(--fg); }
   font-size: 11.5px; color: var(--fg-faint); margin-top: 4px;
 }
 
-/* Graph page */
-.graph-wrap {
-  border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--bg-side); overflow: hidden; margin-top: 16px;
-}
-#graph-canvas { display: block; width: 100%; height: 520px; cursor: grab; touch-action: none; }
-.graph-legend {
-  display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px;
-  font-size: 12.5px; color: var(--fg-muted);
-}
-.graph-legend .gleg { display: inline-flex; align-items: center; gap: 6px; }
-.graph-legend .gdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-
 /* Note hover preview */
 .note-preview {
   position: fixed; z-index: 90; display: none;
@@ -454,15 +525,6 @@ pre .copy:hover { color: var(--fg); }
 .note-preview .np-meta { font-size: 11.5px; color: var(--fg-faint); margin: 0 0 6px; }
 .note-preview .np-body { font-size: 12.5px; color: var(--fg-muted); line-height: 1.55; margin: 0; }
 
-
-/* A note and its closest tag neighbors */
-.note-connections select { display: block; width: 100%; max-width: 34rem; margin-top: 8px; padding: 10px 36px 10px 12px; color: var(--fg); background: var(--bg-side); border: 1px solid var(--border); border-radius: var(--radius); font: inherit; cursor: pointer; }
-.note-connections select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.graph-root { font-weight: 600; margin-bottom: 0; }
-.graph-branches { list-style: none; margin: 0 0 1em .6em; padding: 0; }
-.graph-branches li { border-left: 1px solid var(--border); padding: .45em 0 .1em 1em; position: relative; }
-.graph-branches li::before { content: ''; position: absolute; left: 0; top: 1.2em; width: .7em; border-top: 1px solid var(--border); }
-.graph-branches small { display: block; color: var(--fg-muted); }
 
 /* Callouts */
 .note-body blockquote.callout {

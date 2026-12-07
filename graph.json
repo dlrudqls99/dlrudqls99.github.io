@@ -1,4 +1,0 @@
----
-layout: null
----
-{"nodes":[{% for p in site.posts %}{"title":{{ p.title | jsonify }},"url":{{ p.url | relative_url | jsonify }},"cat":{{ p.categories | first | default: 'Misc' | jsonify }},"tags":{{ p.tags | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}]}

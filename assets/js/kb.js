@@ -2,11 +2,40 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var html = document.documentElement;
 
-  // Theme
-  $('#theme-toggle').addEventListener('click', function () {
-    var next = html.dataset.theme === 'dark' ? 'light' : 'dark';
-    html.dataset.theme = next;
-    try { localStorage.setItem('theme', next); } catch (e) {}
+  // Theme pickers share one preference across the desktop and mobile layouts.
+  var pickers = document.querySelectorAll('.theme-picker');
+  var choices = document.querySelectorAll('[data-set-theme]');
+  function syncTheme() {
+    choices.forEach(function (choice) {
+      choice.setAttribute('aria-pressed', String(choice.dataset.setTheme === html.dataset.theme));
+    });
+  }
+  function closeTheme(picker, restoreFocus) {
+    picker.open = false;
+    if (restoreFocus) $('summary', picker).focus();
+  }
+  syncTheme();
+  choices.forEach(function (choice) {
+    choice.addEventListener('click', function () {
+      var next = choice.dataset.setTheme;
+      html.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      syncTheme();
+      closeTheme(choice.closest('.theme-picker'), true);
+    });
+  });
+  pickers.forEach(function (picker) {
+    picker.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && picker.open) {
+        e.stopPropagation();
+        closeTheme(picker, true);
+      }
+    });
+  });
+  document.addEventListener('click', function (e) {
+    pickers.forEach(function (picker) {
+      if (picker.open && !picker.contains(e.target)) closeTheme(picker, false);
+    });
   });
 
   // Mobile sidebar
@@ -199,7 +228,7 @@
   window.addEventListener('scroll', hide, { passive: true });
 })();
 
-/* Keyboard navigation (g then h/a/g/d) */
+/* Keyboard navigation (g then h/a/d) */
 (function () {
   var script = document.querySelector('script[src*="kb.js"]');
   if (!script) return;
@@ -216,7 +245,6 @@
       clearTimeout(timer); seq = '';
       if (k === 'h') location.href = base;
       else if (k === 'a') location.href = base + 'posts/';
-      else if (k === 'g') location.href = base + 'graph/';
       else if (k === 'd') location.href = base + 'garden/';
       return;
     }
