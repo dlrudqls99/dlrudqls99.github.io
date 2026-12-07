@@ -1,12 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="night">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% if page.title and page.url != '/' %}{{ page.title }} · {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 }}">
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark'}catch(e){}</script>
-  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'dark') savedTheme = 'night';
+      if (savedTheme === 'light') savedTheme = 'day';
+      if (['night', 'day', 'golden-gate-dusk', 'palo-alto-blush'].indexOf(savedTheme) !== -1) {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v=20261207">
   {% feed_meta %}
 </head>
 <body>
@@ -17,9 +26,12 @@
       <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
     <a href="{{ '/' | relative_url }}" class="topbar-title">{{ site.title }}</a>
-    <button class="icon-btn" data-search-open aria-label="Search">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    </button>
+    <div class="topbar-actions">
+      {% include theme-picker.html %}
+      <button class="icon-btn" data-search-open aria-label="Search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+    </div>
   </header>
 
   <div class="shell">
@@ -50,7 +62,7 @@
     <p class="palette-hint"><kbd>↑</kbd><kbd>↓</kbd> navigate <kbd>↵</kbd> open <kbd>esc</kbd> close</p>
   </dialog>
 
-  <script src="{{ '/assets/js/kb.js' | relative_url }}?v=20261205i" defer></script>
+  <script src="{{ '/assets/js/kb.js' | relative_url }}?v=20261207" defer></script>
   <script src="{{ '/assets/js/reading.js' | relative_url }}?v=20261205" defer></script>
   <script data-goatcounter="https://dlrudqls99.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

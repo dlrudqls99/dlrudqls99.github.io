@@ -34,8 +34,6 @@ layout: default
   </div>
 
   <footer class="note-foot">
-    {% include note-graph.html %}
-
     <nav class="pager" aria-label="Adjacent notes">
       {% if page.previous %}<a class="prev" href="{{ page.previous.url | relative_url }}"><span class="label">← Older</span>{{ page.previous.title }}</a>{% else %}<span></span>{% endif %}
       {% if page.next %}<a class="next" href="{{ page.next.url | relative_url }}"><span class="label">Newer →</span>{{ page.next.title }}</a>{% endif %}
