@@ -8,6 +8,7 @@ tags:
   - github-pages
   - jekyll
   - blogging
+description: "How I built this Jekyll blog on GitHub Pages from scratch: setup, structure, and the choices behind a personal knowledge base."
 ---
 
 I wanted one place to keep my study notes. Writing a Markdown file and pushing it was all the publishing I wanted.

@@ -4,6 +4,7 @@ title: "Concurrency: The Bug That Only Happens Sometimes"
 date: 2026-12-07
 categories: [cs-fundamentals]
 tags: [concurrency, threads, processes, locks, deadlock, fde]
+description: "Concurrency basics with processes, threads, locks, race conditions, and deadlock, plus a small Python experiment that breaks and fixes a counter."
 ---
 
 The bugs I trust least are the ones that disappear when I try to reproduce them. A normal bug fails every time, which is annoying but honest. A concurrency bug fails once in a while, usually when the system is busy, and then behaves perfectly while I am watching it. I have lost more time to "it worked when I ran it again" than to any other sentence in debugging.

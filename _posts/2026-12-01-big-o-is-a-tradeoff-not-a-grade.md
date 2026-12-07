@@ -4,6 +4,7 @@ title: "Big-O Is a Tradeoff, Not a Grade"
 date: 2026-12-01
 categories: [cs-fundamentals]
 tags: [big-o, complexity, sorting, binary-search, fde]
+description: "Big-O as a tradeoff, not a grade: time, space, constants, and input size in practical algorithm choices."
 ---
 
 I used to treat Big-O like a quiz question. Someone asks "what is the complexity of this?", you say O(n log n), and you move on. That worked in school. It does not work in an interview, and it definitely does not work on a real system, because nobody actually cares about the letter. They care about what breaks first when the input grows, and what you are willing to pay to stop it breaking.

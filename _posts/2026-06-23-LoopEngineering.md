@@ -4,6 +4,7 @@ title: "Understanding Loop Engineering in AI"
 date: 2026-06-23
 categories: [AI, Engineering, Automation]
 tags: [ai-agents, loop-engineering, prompt-engineering]
+description: "What loop engineering means for AI agents: designing feedback loops that keep automated work reliable instead of merely autonomous."
 ---
 
 First there was prompt engineering, then context engineering, then harness engineering. Now I keep seeing "loop engineering," so I watched a video by a developer from Anthropic to find out what is actually new.

@@ -4,6 +4,7 @@ title: "My Notes on \"Every React Concept Explained in 12 Minutes\""
 date: 2026-10-18
 categories: [Frontend, React]
 tags: [react, javascript, hooks]
+description: "My study notes on core React concepts: components, state, hooks, rendering, and the mental model behind everyday React code."
 ---
 I kept nodding at words like "reconciliation" and "hydration" without really getting them. Then a 12-minute video from Coding2GO filled in the gaps.
 

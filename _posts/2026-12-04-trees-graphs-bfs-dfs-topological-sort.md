@@ -4,6 +4,7 @@ title: "Trees and Graphs: The Order Things Run In"
 date: 2026-12-04
 categories: [cs-fundamentals]
 tags: [trees, graphs, bfs, dfs, topological-sort, fde]
+description: "Trees and graphs through BFS, DFS, and topological sort: choosing traversal order for search, dependencies, and scheduling."
 ---
 
 I started this topic because of a question that kept coming up at work: when a workflow has ten steps and some of them depend on each other, how do you decide the order they run in? It sounds like a simple scheduling problem until you draw it out and realize step C needs step A, step D needs B and C, and step B was supposed to run after D all along. That is a graph problem, and I had not thought about graphs properly since university.
