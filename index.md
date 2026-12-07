@@ -6,7 +6,7 @@ title: Home
 <div class="home">
   <p class="eyebrow">~/notes</p>
   <h1>Notes on building and learning.</h1>
-  <p class="lede">Ideas, explorations, and practical notes on software engineering and AI.</p>
+  <p class="lede">I'm Kyungbin Lee (dlrudqls99), a Forward Deployed Engineer in Tokyo. I write practical notes on AI agents, production RAG, CS fundamentals, and software engineering.</p>
   <p class="stats"><span>{{ site.posts.size }} notes</span><span>{{ site.categories.size }} topics</span><span>{{ site.tags.size }} tags</span><span>updated {{ site.posts.first.date | date: "%b %-d, %Y" }}</span></p>
 
   <section>

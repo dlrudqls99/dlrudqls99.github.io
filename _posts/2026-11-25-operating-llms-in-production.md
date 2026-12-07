@@ -4,6 +4,7 @@ title: "Operating LLMs in Production: Latency, Limits, and Retries"
 date: 2026-11-25
 categories: [ai-agents]
 tags: [llm, production, latency, reliability]
+description: "Operating LLMs in production: latency budgets, rate limits, retries, timeouts, and the boring controls that keep agents reliable."
 ---
 
 The demo worked. That is the easy part.

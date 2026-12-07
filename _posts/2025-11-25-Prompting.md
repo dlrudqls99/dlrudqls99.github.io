@@ -7,6 +7,7 @@ categories:
 tags:
   - prompt-engineering
   - llm
+description: "Notes from a deep dive into prompt engineering, using Google's guidance to separate useful prompting patterns from hype."
 ---
 
 I read Google's prompt engineering whitepaper by Lee Boonstra and wrote down the parts I wanted to remember.

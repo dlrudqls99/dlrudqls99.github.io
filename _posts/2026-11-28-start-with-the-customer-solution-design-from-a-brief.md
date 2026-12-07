@@ -4,6 +4,7 @@ title: "Start With the Customer: Solution Design From a Brief"
 date: 2026-11-28
 categories: [ai-agents]
 tags: [solution-design, discovery, fde, system-design]
+description: "Solution design from a customer brief: starting with the workflow and constraints before choosing models, tools, or architecture."
 ---
 
 I used to start every design problem the same way: someone gives me a brief, and I start drawing boxes. Database here, API there, maybe a vector store if it sounds like a RAG problem.

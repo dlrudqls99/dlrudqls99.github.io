@@ -4,6 +4,7 @@ title: "How LLM Tool Calling Works: Building a Simple Agent Loop"
 date: 2026-11-14
 categories: [AI, Agents]
 tags: [llm, tool-calling, ai-agents, python]
+description: "How LLM tool calling works in practice, with a simple agent loop that plans, calls tools, reads results, and decides what to do next."
 ---
 
 Tool calling confused me at first because the name sounds like the model runs code. It doesn't.

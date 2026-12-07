@@ -4,6 +4,7 @@ title: "Practical Python Patterns I Keep Reusing"
 date: 2026-11-14
 categories: [Programming, Python]
 tags: [python, algorithms]
+description: "Practical Python patterns I keep reusing: small, readable techniques for data handling, control flow, and everyday scripting."
 ---
 
 When I practice problem solving, I keep coming back to the same handful of patterns. They show up in my real work too — rate limiters, stream parsers, schedulers.

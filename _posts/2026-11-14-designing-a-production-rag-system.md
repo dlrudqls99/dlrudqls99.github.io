@@ -4,6 +4,7 @@ title: "Designing a Production RAG System"
 date: 2026-11-14
 categories: [AI, System Design]
 tags: [rag, llm, system-design, search]
+description: "Designing a production RAG system: retrieval, chunking, evaluation, latency, and the tradeoffs that matter after the demo works."
 ---
 I build RAG systems at work, and RAG is the topic I get asked about most when I study system design. So I wrote down how I would design one for a real company.
 

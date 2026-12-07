@@ -4,6 +4,7 @@ title: "A Production RAG System, Defended: Decisions and Tradeoffs"
 date: 2026-11-19
 categories: [ai-agents]
 tags: [rag, llm, system-design, evaluation]
+description: "Defending a production RAG design decision by decision: retrieval quality, evaluation, cost, latency, and failure modes."
 ---
 
 I built a RAG system at work. It runs in production, real users ask it real questions, and it mostly works — so I thought explaining it would be easy.

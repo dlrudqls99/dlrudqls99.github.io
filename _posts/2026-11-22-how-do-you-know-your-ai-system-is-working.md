@@ -4,6 +4,7 @@ title: "How Do You Know Your AI System Is Working?"
 date: 2026-11-22
 categories: [ai-agents]
 tags: [llm, evaluation, system-design, rag]
+description: "How to know whether an AI system is actually working: evaluation signals, failure checks, and metrics beyond a good demo."
 ---
 
 Someone asked me how I know my RAG system is actually working. My honest answer was: vibes. I had tried a few questions by hand, and the answers looked right.

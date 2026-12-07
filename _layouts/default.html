@@ -4,7 +4,68 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% if page.title and page.url != '/' %}{{ page.title }} · {% endif %}{{ site.title }}</title>
-  <meta name="description" content="{{ page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 }}">
+  {% assign page_desc = page.description | default: page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 %}
+  {% assign canonical_url = page.url | absolute_url %}
+  <meta name="description" content="{{ page_desc | escape }}">
+  <meta name="author" content="{{ site.author }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <link rel="me" href="https://github.com/{{ site.github_username }}">
+  <link rel="me" href="{{ site.author_linkedin }}">
+  <meta property="og:site_name" content="{{ site.title | escape }}">
+  <meta property="og:title" content="{% if page.title and page.url != '/' %}{{ page.title | escape }} · {% endif %}{{ site.title | escape }}">
+  <meta property="og:description" content="{{ page_desc | escape }}">
+  <meta property="og:type" content="{% if page.layout == 'post' %}article{% else %}website{% endif %}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ site.author_image | absolute_url }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{% if page.title and page.url != '/' %}{{ page.title | escape }} · {% endif %}{{ site.title | escape }}">
+  <meta name="twitter:description" content="{{ page_desc | escape }}">
+  <meta name="twitter:image" content="{{ site.author_image | absolute_url }}">
+  {% if page.layout == 'post' %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": {{ page.title | jsonify }},
+    "description": {{ page_desc | jsonify }},
+    "datePublished": {{ page.date | date_to_xmlschema | jsonify }},
+    "dateModified": {{ page.last_modified_at | default: page.date | date_to_xmlschema | jsonify }},
+    "mainEntityOfPage": {{ canonical_url | jsonify }},
+    "author": {
+      "@type": "Person",
+      "name": {{ site.author | jsonify }},
+      "url": {{ '/about/' | absolute_url | jsonify }},
+      "sameAs": [
+        "https://github.com/{{ site.github_username }}",
+        {{ site.author_linkedin | jsonify }}
+      ]
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": {{ site.author | jsonify }}
+    }
+  }
+  </script>
+  {% else %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": {{ site.title | jsonify }},
+    "url": {{ site.url | jsonify }},
+    "description": {{ site.description | strip_newlines | jsonify }},
+    "author": {
+      "@type": "Person",
+      "name": {{ site.author | jsonify }},
+      "url": {{ '/about/' | absolute_url | jsonify }},
+      "sameAs": [
+        "https://github.com/{{ site.github_username }}",
+        {{ site.author_linkedin | jsonify }}
+      ]
+    }
+  }
+  </script>
+  {% endif %}
   <script>
     try {
       var savedTheme = localStorage.getItem('theme');
