@@ -12,10 +12,16 @@ permalink: /tags/
   </div>
 
   {% for t in tags %}
-  <h2 id="{{ t[0] | slugify }}">#{{ t[0] }}</h2>
+  <h2 class="tag-head" id="{{ t[0] | slugify }}">#{{ t[0] }}<span class="tag-count">{{ t[1].size }}</span></h2>
   <ul class="note-list">
     {% for p in t[1] %}
-    <li><a href="{{ p.url | relative_url }}">{{ p.title }}</a><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y-%m-%d" }}</time></li>
+    <li>
+      <span class="note-main"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></span>
+      <span class="note-side">
+        <span class="muted">{{ p.categories | first }}</span>
+        <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y-%m-%d" }}</time>
+      </span>
+    </li>
     {% endfor %}
   </ul>
   {% endfor %}

@@ -28,7 +28,8 @@
     if (button) {
       var active = items.indexOf(path) !== -1;
       button.setAttribute('aria-pressed', String(active));
-      button.textContent = active ? '★ Saved' : '☆ Save note';
+      var label = button.querySelector('[data-bookmark-label]');
+      if (label) label.textContent = active ? 'Saved' : 'Save';
     }
     if (savedList) {
       var count = 0;
@@ -47,7 +48,7 @@
       var index = items.indexOf(path);
       if (index < 0) items.push(path); else items.splice(index, 1);
       try { storage.setItem(savedKey, JSON.stringify(items)); updateSaved(); }
-      catch (e) { button.textContent = 'Could not save note'; }
+      catch (e) { var l = button.querySelector('[data-bookmark-label]'); if (l) l.textContent = 'Could not save'; }
     });
   }
   updateSaved();
