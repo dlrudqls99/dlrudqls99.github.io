@@ -18,7 +18,7 @@ permalink: /tags/
     <li>
       <span class="note-main"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></span>
       <span class="note-side">
-        <span class="muted">{% include cat-label.html cat=p.categories[0] %}</span>
+        <span class="muted">{% assign pcat = p.categories | first %}{% include cat-label.html cat=pcat %}</span>
         <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y-%m-%d" }}</time>
       </span>
     </li>

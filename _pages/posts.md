@@ -19,7 +19,7 @@ permalink: /posts/
         <span class="note-desc">{{ p.description | default: p.excerpt | strip_html | strip_newlines | truncate: 140 }}</span>
       </span>
       <span class="note-side">
-        <span class="muted">{% include cat-label.html cat=p.categories[0] %}</span>
+        <span class="muted">{% assign pcat = p.categories | first %}{% include cat-label.html cat=pcat %}</span>
         <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%b %-d" }}</time>
       </span>
     </li>
