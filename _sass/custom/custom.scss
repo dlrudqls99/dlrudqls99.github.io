@@ -389,6 +389,12 @@ pre .copy:hover { color: var(--fg); }
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
 }
+.home-intro { margin: 0 0 22px; padding-bottom: 12px; border-bottom: 1px solid var(--border); color: var(--fg-muted); font-size: 14px; }
+.home-intro a { font-weight: 600; }
+.home-intro a, .home-lead h1 a { color: var(--fg); }
+.home-intro a:hover, .home-lead h1 a:hover, .home-lead h1 a:focus-visible { color: var(--accent); }
+.home-lead .eyebrow { color: var(--fg-muted); background: none; }
+.home-lead .lede { max-width: 62ch; }
 .lede { color: var(--fg-muted); font-size: 16.5px; margin: 0 0 20px; }
 .stats { display: flex; flex-wrap: wrap; gap: 14px; font: 12.5px var(--mono); color: var(--fg-faint); margin: 0 0 40px; }
 .stats span + span::before { content: '·'; margin-right: 14px; color: var(--border); }
@@ -421,6 +427,7 @@ pre .copy:hover { color: var(--fg); }
   border-bottom: 1px solid var(--border); border-radius: 8px; font-size: 15px;
   transition: background .15s;
 }
+.note-list li[hidden] { display: none; }
 .note-list li:hover { background: var(--bg-hover); }
 .note-list li a { flex: 1; color: var(--fg); min-width: 0; }
 .note-list li a:hover { color: var(--accent); text-decoration: none; }
@@ -440,6 +447,13 @@ pre .copy:hover { color: var(--fg); }
 .about .who h1 { margin: 0 0 2px; }
 .about .who p { margin: 0; font-size: 14px; }
 .about ul { padding-left: 20px; }
+
+@media (max-width: 600px) {
+  .home .note-list li { flex-direction: column; gap: 2px; }
+  .home .note-list li a { flex: none; }
+  .home .note-list time { color: var(--fg-muted); }
+  .home .row-head { margin-top: 24px; }
+}
 
 /* ---------- search palette ---------- */
 .palette {
