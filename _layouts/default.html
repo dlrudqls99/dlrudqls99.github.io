@@ -76,7 +76,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v=20261212d">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v=20261212e">
   {% feed_meta %}
 </head>
 <body>
@@ -98,6 +98,7 @@
   <div class="shell">
     <aside class="sidebar" id="sidebar">
       {% include sidebar.html %}
+      <button type="button" id="nav-close" class="icon-btn" aria-label="Close navigation">×</button>
     </aside>
     <div class="backdrop" id="backdrop"></div>
 
@@ -117,13 +118,13 @@
     </main>
   </div>
 
-  <dialog id="palette" class="palette">
+  <dialog id="palette" class="palette" aria-label="Search notes">
     <input id="palette-input" type="search" placeholder="Search notes…" autocomplete="off" spellcheck="false" aria-label="Search notes">
     <ul id="palette-list" role="listbox"></ul>
     <p class="palette-hint"><kbd>↑</kbd><kbd>↓</kbd> navigate <kbd>↵</kbd> open <kbd>esc</kbd> close</p>
   </dialog>
 
-  <script src="{{ '/assets/js/kb.js' | relative_url }}?v=20261212c" defer></script>
+  <script src="{{ '/assets/js/kb.js' | relative_url }}?v=20261212e" defer></script>
   <script src="{{ '/assets/js/reading.js' | relative_url }}?v=20261212c" defer></script>
   <script data-goatcounter="https://dlrudqls99.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
