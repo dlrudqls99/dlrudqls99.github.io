@@ -2,8 +2,8 @@
 layout: post
 title: "Building a GitHub Blog from Scratch: A Step-by-Step Guide"
 date: 2025-11-23
+tags: [github-pages, jekyll, blogging]
 categories: [meta]
-tags:
 description: "How I built this Jekyll blog on GitHub Pages from scratch: setup, structure, and the choices behind a personal knowledge base."
 redirect_from:
   - "/tutorial/building-my-blog/"
