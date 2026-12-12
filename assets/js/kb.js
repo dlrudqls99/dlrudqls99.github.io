@@ -291,7 +291,7 @@
     .then(function (d) {
       if (!d || d.count == null) return;
       countEl.textContent = d.count;
-      document.querySelectorAll('[data-views]').forEach(function (el) { el.hidden = false; });
+      document.querySelectorAll('[data-views]').forEach(function (el) { el.classList.add('on'); });
     })
     .catch(function () {});
 })();

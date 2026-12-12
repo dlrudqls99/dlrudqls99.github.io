@@ -8,10 +8,13 @@ permalink: /categories/
   <h1>Topics</h1>
   {% assign cats = site.categories | sort %}
   {% for c in cats %}
-  <h2 id="{{ c[0] | slugify }}">{{ c[0] }}</h2>
+  <h2 class="tag-head" id="{{ c[0] | slugify }}">{% include cat-label.html cat=c[0] %}<span class="tag-count">{{ c[1].size }}</span></h2>
   <ul class="note-list">
     {% for p in c[1] %}
-    <li><a href="{{ p.url | relative_url }}">{{ p.title }}</a><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y-%m-%d" }}</time></li>
+    <li>
+      <span class="note-main"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></span>
+      <span class="note-side"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y-%m-%d" }}</time></span>
+    </li>
     {% endfor %}
   </ul>
   {% endfor %}

@@ -2,9 +2,11 @@
 layout: post
 title: "Designing a Production RAG System"
 date: 2026-11-14
-categories: [AI, System Design]
+categories: [ai-agents]
 tags: [rag, llm, system-design, search]
 description: "Designing a production RAG system: retrieval, chunking, evaluation, latency, and the tradeoffs that matter after the demo works."
+redirect_from:
+  - "/ai/system design/designing-a-production-rag-system/"
 ---
 I build RAG systems at work, and RAG is the topic I get asked about most when I study system design. So I wrote down how I would design one for a real company.
 
@@ -22,7 +24,7 @@ In a company, the answers are usually: yes, it is confidential; permissions are 
 
 ## Keep the two pipelines separate
 
-```
+```text
 [Documents] → Ingestion → Chunking → Embedding → [Vector index + Keyword index]
                                                           ↓
 [User question] → Query rewrite → Hybrid search → Rerank → Top chunks

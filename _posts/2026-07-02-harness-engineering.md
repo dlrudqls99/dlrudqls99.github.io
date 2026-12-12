@@ -2,9 +2,11 @@
 layout: post
 title: "Harness Engineering: Building AI Working Environments That Deliver"
 date: 2026-07-02
-categories: [AI, Engineering, Best-Practices]
+categories: [ai-agents]
 tags: [ai-agents, harness-engineering, prompt-engineering, context-management]
 description: "Harness engineering for AI work: the environment, tools, checks, and feedback that make agent output dependable in production."
+redirect_from:
+  - "/ai/engineering/best-practices/harness-engineering/"
 ---
 
 Sometimes I use the same model with almost the same prompt and get a much worse result than the day before. My first instinct was to blame the model.

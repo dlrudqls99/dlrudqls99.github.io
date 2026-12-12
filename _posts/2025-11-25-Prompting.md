@@ -2,12 +2,12 @@
 layout: post
 title: "My Deep Dive into Prompt Engineering: Thoughts on Google’s Latest"
 date: 2025-11-25
-categories:
-  - Knowledge Base
+categories: [ai-agents]
 tags:
-  - prompt-engineering
-  - llm
 description: "Notes from a deep dive into prompt engineering, using Google's guidance to separate useful prompting patterns from hype."
+redirect_from:
+  - "/knowledge base/Prompting/"
+slug: prompting
 ---
 
 I read Google's prompt engineering whitepaper by Lee Boonstra and wrote down the parts I wanted to remember.

@@ -2,13 +2,11 @@
 layout: post
 title: "Building a GitHub Blog from Scratch: A Step-by-Step Guide"
 date: 2025-11-23
-categories:
-  - Tutorial
+categories: [meta]
 tags:
-  - github-pages
-  - jekyll
-  - blogging
 description: "How I built this Jekyll blog on GitHub Pages from scratch: setup, structure, and the choices behind a personal knowledge base."
+redirect_from:
+  - "/tutorial/building-my-blog/"
 ---
 
 I wanted one place to keep my study notes. Writing a Markdown file and pushing it was all the publishing I wanted.

@@ -2,9 +2,11 @@
 layout: post
 title: "AI-Ready Codebase Design and Token Cost Optimization"
 date: 2026-07-02
-categories: [AI, Engineering, Cost-Optimization]
+categories: [ai-agents]
 tags: [ai-agents, token-optimization, codebase-design]
 description: "Designing a codebase that AI agents can work in efficiently, with structure and context choices that reduce token cost and mistakes."
+redirect_from:
+  - "/ai/engineering/cost-optimization/ai-ready-codebase/"
 ---
 
 I used to think an AI coding agent reads some code, writes some code, and is done. This lecture broke that model.
