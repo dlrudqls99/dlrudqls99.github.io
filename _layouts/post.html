@@ -18,7 +18,7 @@ layout: default
       <span>{{ content | number_of_words | divided_by: 200 | at_least: 1 }} min read</span>
       <span class="dot">·</span>
       {% include growth.html post=page %}
-      <span class="views-slot" data-views><span class="dot">·</span>👀 <span data-views-count>–</span> views</span>
+      <span class="views-slot" data-views><span class="dot">·</span><span data-views-count>–</span> views</span>
       <span class="note-actions">
         <button type="button" class="reading-action" data-bookmark style="visibility:hidden" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11V21L12 16.8 6.5 21z"/></svg><span data-bookmark-label>Save</span></button>
         <button type="button" class="reading-action" data-resume style="visibility:hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><span>Continue</span></button>
