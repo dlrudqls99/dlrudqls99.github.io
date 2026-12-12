@@ -2,8 +2,8 @@
 layout: post
 title: "My Deep Dive into Prompt Engineering: Thoughts on Google’s Latest"
 date: 2025-11-25
+tags: [prompt-engineering, llm]
 categories: [ai-agents]
-tags:
 description: "Notes from a deep dive into prompt engineering, using Google's guidance to separate useful prompting patterns from hype."
 redirect_from:
   - "/knowledge base/Prompting/"
