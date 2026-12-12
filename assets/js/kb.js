@@ -40,12 +40,52 @@
 
   // Mobile sidebar
   var navToggle = $('#nav-toggle'), backdrop = $('#backdrop');
-  function closeNav() { document.body.classList.remove('nav-open'); navToggle.setAttribute('aria-expanded', 'false'); }
-  navToggle.addEventListener('click', function () {
-    var open = document.body.classList.toggle('nav-open');
+  var sidebar = $('#sidebar'), mobile = matchMedia('(max-width: 860px)');
+  var behindNav = document.querySelectorAll('.skip-link, .topbar-title, .topbar-actions, #main');
+  var oldOverflow = '';
+  navToggle.setAttribute('aria-controls', sidebar.id);
+  function setNav(open) {
+    var wasOpen = document.body.classList.contains('nav-open');
+    var focusInside = sidebar.contains(document.activeElement);
+    open = mobile.matches && open;
+    document.body.classList.toggle('nav-open', open);
     navToggle.setAttribute('aria-expanded', String(open));
-  });
+    sidebar.inert = mobile.matches && !open;
+    behindNav.forEach(function (el) { el.inert = open; });
+    if (open) {
+      if (!wasOpen) oldOverflow = html.style.overflow;
+      html.style.overflow = 'hidden';
+      sidebar.setAttribute('role', 'dialog');
+      sidebar.setAttribute('aria-modal', 'true');
+      sidebar.setAttribute('aria-label', 'Navigation');
+      ($('#nav-close') || $('.sb-brand', sidebar)).focus({ preventScroll: true });
+    } else {
+      if (wasOpen) html.style.overflow = oldOverflow;
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
+      sidebar.removeAttribute('aria-label');
+      if (mobile.matches && (wasOpen || focusInside)) navToggle.focus({ preventScroll: true });
+    }
+  }
+  function closeNav() { setNav(false); }
+  navToggle.addEventListener('click', function () { setNav(!document.body.classList.contains('nav-open')); });
   backdrop.addEventListener('click', closeNav);
+  var navClose = $('#nav-close');
+  if (navClose) navClose.addEventListener('click', closeNav);
+  mobile.addEventListener('change', closeNav);
+  closeNav();
+  document.addEventListener('keydown', function (e) {
+    if (!document.body.classList.contains('nav-open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeNav(); return; }
+    if (e.key !== 'Tab') return;
+    var stops = Array.from(sidebar.querySelectorAll('a[href], button:not(:disabled), summary'))
+      .filter(function (el) { return el.getClientRects().length; });
+    var first = stops[0], last = stops[stops.length - 1];
+    if (document.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
 
   // Remember the folders opened by the reader, while keeping the current note visible.
   var groups = document.querySelectorAll('.sb-group');
@@ -109,10 +149,35 @@
   var index = null, results = [], cursor = 0;
   var base = document.querySelector('script[src*="kb.js"]').getAttribute('src').replace(/assets\/js\/kb\.js(\?.*)?$/, '');
 
+  var loading = false, failed = false;
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-expanded', 'true');
+  input.setAttribute('aria-autocomplete', 'list');
+  var retry = document.createElement('button');
+  retry.type = 'button';
+  retry.setAttribute('data-search-retry', '');
+  retry.textContent = 'Retry search';
+  retry.hidden = true;
+  retry.addEventListener('click', function () { input.focus(); loadIndex(); });
+  list.after(retry);
+  function loadIndex() {
+    if (index || loading) return;
+    loading = true; failed = false; render();
+    fetch(base + 'search.json').then(function (r) {
+      if (!r.ok) throw new Error('Search unavailable');
+      return r.json();
+    }).then(function (d) {
+      if (!Array.isArray(d)) throw new Error('Invalid search data');
+      index = d;
+    }).catch(function () { failed = true; }).finally(function () {
+      loading = false; render();
+    });
+  }
   function openPalette() {
     closeNav();
-    if (!index) fetch(base + 'search.json').then(function (r) { return r.json(); }).then(function (d) { index = d; render(); });
     dlg.showModal(); input.value = ''; render(); input.focus();
+    loadIndex();
   }
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function snippet(body, q) {
@@ -123,7 +188,12 @@
   }
   function render() {
     var q = input.value.trim().toLowerCase();
-    if (!index) { list.innerHTML = '<li class="empty">Loading…</li>'; return; }
+    input.removeAttribute('aria-activedescendant');
+    retry.hidden = !failed;
+    if (!index) {
+      list.innerHTML = '<li class="empty" role="status">' + (failed ? 'Could not load notes.' : 'Loading…') + '</li>';
+      return;
+    }
     results = index.filter(function (p) {
       if (!q) return true;
       return (p.title + ' ' + p.category + ' ' + p.tags + ' ' + p.body).toLowerCase().indexOf(q) >= 0;
@@ -134,16 +204,21 @@
     cursor = 0;
     if (!results.length) { list.innerHTML = '<li class="empty">No notes match.</li>'; return; }
     list.innerHTML = results.map(function (p, i) {
-      var url = p.url + (q ? '?find=' + encodeURIComponent(input.value.trim()) : '');
-      return '<li role="option"' + (i === 0 ? ' class="on"' : '') + '><a href="' + esc(url) + '">' +
+      var inBody = q && p.body.toLowerCase().indexOf(q) >= 0;
+      var url = p.url + (inBody ? '?find=' + encodeURIComponent(input.value.trim()) : '');
+      return '<li role="option" id="result-' + i + '" aria-selected="' + (i === 0) + '"' + (i === 0 ? ' class="on"' : '') + '><a href="' + esc(url) + '">' +
         '<span class="t">' + esc(p.title) + '</span><span class="m">' + esc(p.category || '') + ' · ' + p.date + '</span>' +
         (q ? '<span class="x">' + snippet(esc(p.body), q) + '</span>' : '') + '</a></li>';
     }).join('');
+    input.setAttribute('aria-activedescendant', 'result-0');
   }
   function move(d) {
     var items = list.querySelectorAll('li[role=option]'); if (!items.length) return;
+    items[cursor].setAttribute('aria-selected', 'false');
     items[cursor].classList.remove('on');
     cursor = (cursor + d + items.length) % items.length;
+    items[cursor].setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', items[cursor].id);
     items[cursor].classList.add('on'); items[cursor].scrollIntoView({ block: 'nearest' });
   }
   document.querySelectorAll('[data-search-open]').forEach(function (b) { b.addEventListener('click', openPalette); });
