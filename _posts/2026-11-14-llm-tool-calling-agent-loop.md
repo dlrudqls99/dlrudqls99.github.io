@@ -2,9 +2,11 @@
 layout: post
 title: "How LLM Tool Calling Works: Building a Simple Agent Loop"
 date: 2026-11-14
-categories: [AI, Agents]
+categories: [ai-agents]
 tags: [llm, tool-calling, ai-agents, python]
 description: "How LLM tool calling works in practice, with a simple agent loop that plans, calls tools, reads results, and decides what to do next."
+redirect_from:
+  - "/ai/agents/llm-tool-calling-agent-loop/"
 ---
 
 Tool calling confused me at first because the name sounds like the model runs code. It doesn't.
@@ -13,7 +15,7 @@ The short version: the model only writes a request — "call this tool with thes
 
 ## Five steps are the whole loop
 
-```
+```text
 1. Send the user's question + a list of tool definitions to the model.
 2. The model either answers directly, or replies: "call tool X with these arguments."
 3. My code runs the tool and gets a result.

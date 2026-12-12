@@ -42,7 +42,7 @@
     }
   }
   if (button && storage) {
-    button.hidden = false;
+    button.style.visibility = 'visible';
     button.addEventListener('click', function () {
       var items = saved();
       var index = items.indexOf(path);
@@ -59,10 +59,10 @@
   var positionKey = 'kb-position:' + path;
   var position = storage ? Number(storage.getItem(positionKey)) : 0;
   if (Number.isFinite(position) && position > 100) {
-    resume.hidden = false;
+    resume.style.visibility = 'visible';
     resume.addEventListener('click', function () {
       window.scrollTo({ top: position, behavior: 'auto' });
-      resume.hidden = true;
+      resume.style.visibility = 'hidden';
     });
   }
   var timer, userScrolled = false;

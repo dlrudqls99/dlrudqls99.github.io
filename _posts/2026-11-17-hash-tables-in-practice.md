@@ -2,9 +2,11 @@
 layout: post
 title: "Hash Tables in Practice: Collisions, Load Factor, and the LRU Cache"
 date: 2026-11-17
-categories: [Programming, Fundamentals]
+categories: [cs-fundamentals]
 tags: [python, data-structures, caching]
 description: "Hash tables in practice: hashing, collisions, load factor, resizing, and how the same ideas power an LRU cache."
+redirect_from:
+  - "/programming/fundamentals/hash-tables-in-practice/"
 ---
 I use dicts every single day, but when I tried to explain why they are fast, my answer was just "because lookup is O(1)." That felt weak, so I went back to the basics.
 

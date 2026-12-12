@@ -289,7 +289,11 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .crumbs .cur { color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
 .note-head h1, .page h1, .home h1 { font-size: 30px; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 700; }
-.note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--fg-faint); padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--fg-faint); min-height: 27px; }
+.views-slot { display: inline-flex; align-items: center; gap: 8px; visibility: hidden; }
+.views-slot.on { visibility: visible; }
+.note-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.note-head:not(:has(.note-tags)) .note-meta { padding-bottom: 20px; border-bottom: 1px solid var(--border); }
 .note-meta .dot { color: var(--border); }
 
 .chip {
@@ -312,8 +316,8 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .note-body h2, .page h2, .home h2 { font-size: 21px; margin: 2em 0 .6em; font-weight: 650; letter-spacing: -.01em; }
 .note-body h3 { font-size: 17px; margin: 1.6em 0 .5em; font-weight: 600; }
 .note-body h4 { font-size: 15px; margin: 1.4em 0 .4em; }
-.note-body h2:hover::before, .note-body h3:hover::before { content: '#'; position: absolute; margin-left: -1.1em; color: var(--fg-faint); }
 .note-body h2, .note-body h3 { position: relative; }
+.note-body h2:hover::before, .note-body h3:hover::before { content: '#'; position: absolute; margin-left: -1.1em; color: var(--fg-faint); }
 .note-body p, .note-body ul, .note-body ol { margin: 0 0 1.1em; }
 .note-body li { margin: .3em 0; }
 .note-body li > ul, .note-body li > ol { margin: .3em 0 0; }
@@ -370,19 +374,11 @@ pre .copy:hover { color: var(--fg); }
 
 /* note footer */
 .note-foot { margin-top: 56px; }
-.label { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-faint); margin: 0 0 8px; }
-.related { padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-side); margin-bottom: 24px; }
-.related ul { list-style: none; margin: 0; padding: 0; }
-.related li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; }
-.related li a::before { content: '[['; color: var(--fg-faint); }
-.related li a::after { content: ']]'; color: var(--fg-faint); }
-.related .muted { font: 12px var(--mono); white-space: nowrap; }
-
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pager a { display: block; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--fg); font-size: 14px; }
 .pager a:hover { border-color: var(--accent); text-decoration: none; }
 .pager .next { text-align: right; }
-.pager .label { display: block; margin-bottom: 2px; }
+.pager .label { display: block; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-faint); margin-bottom: 2px; }
 
 /* ---------- lists / pages ---------- */
 .eyebrow {
