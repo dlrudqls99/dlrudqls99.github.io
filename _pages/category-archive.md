@@ -8,7 +8,7 @@ permalink: /categories/
   <h1>Topics</h1>
   {% assign cats = site.categories | sort %}
   {% for c in cats %}
-  <h2 class="tag-head" id="{{ c[0] | slugify }}">{% include cat-label.html cat=c[0] %}<span class="tag-count">{{ c[1].size }}</span></h2>
+  <h2 class="tag-head" id="{{ c[0] | slugify }}">{% assign cname = c[0] %}{% include cat-label.html cat=cname %}<span class="tag-count">{{ c[1].size }}</span></h2>
   <ul class="note-list">
     {% for p in c[1] %}
     <li>

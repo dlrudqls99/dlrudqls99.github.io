@@ -15,7 +15,7 @@ title: Home
       {% for p in site.posts limit: 6 %}
       <li>
         <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
-        <span class="muted">{% include cat-label.html cat=p.categories[0] %}</span>
+        <span class="muted">{% assign pcat = p.categories | first %}{% include cat-label.html cat=pcat %}</span>
         <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y-%m-%d" }}</time>
       </li>
       {% endfor %}
@@ -26,7 +26,7 @@ title: Home
     <div class="row-head"><h2>Browse by topic</h2></div>
     <div class="chips">
       {% assign cats = site.categories | sort %}
-      {% for c in cats %}<a class="chip" href="{{ '/categories/' | relative_url }}#{{ c[0] | slugify }}">{% include cat-label.html cat=c[0] %} <span class="count">{{ c[1].size }}</span></a>{% endfor %}
+      {% for c in cats %}<a class="chip" href="{{ '/categories/' | relative_url }}#{{ c[0] | slugify }}">{% assign cname = c[0] %}{% include cat-label.html cat=cname %} <span class="count">{{ c[1].size }}</span></a>{% endfor %}
     </div>
   </section>
 </div>
