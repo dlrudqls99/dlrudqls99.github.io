@@ -629,3 +629,10 @@ pre .copy:hover { color: var(--fg); }
   .side-stories { border-left: 1px solid var(--border); padding-left: 24px; }
   .side-stories article:first-child { border: 0; margin: 0; padding: 0; }
 }
+
+#nav-close { display: none; }
+@media (max-width: 860px) {
+  #nav-close { position: absolute; top: 8px; right: 8px; display: grid; width: 44px; height: 44px; font-size: 22px; }
+  .sidebar .sb-head { padding-right: 48px; }
+}
+.palette [data-search-retry] { padding: 8px 12px; color: var(--fg); background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
