@@ -10,13 +10,18 @@ permalink: /posts/
 
   {% assign years = site.posts | group_by_exp: "p", "p.date | date: '%Y'" %}
   {% for y in years %}
-  <h2 class="year">{{ y.name }}</h2>
+  <h2 class="year">{{ y.name }}<span class="year-count">{{ y.items.size }}</span></h2>
   <ul class="note-list">
     {% for p in y.items %}
     <li>
-      <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
-      <span class="muted">{{ p.categories | first }}</span>
-      <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%b %-d" }}</time>
+      <span class="note-main">
+        <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
+        <span class="note-desc">{{ p.description | default: p.excerpt | strip_html | strip_newlines | truncate: 140 }}</span>
+      </span>
+      <span class="note-side">
+        <span class="muted">{{ p.categories | first }}</span>
+        <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%b %-d" }}</time>
+      </span>
     </li>
     {% endfor %}
   </ul>
