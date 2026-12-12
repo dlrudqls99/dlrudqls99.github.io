@@ -283,13 +283,15 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 @media (max-width: 1180px) { .toc { display: none; } }
 
 /* ---------- note ---------- */
-.crumbs { display: flex; flex-wrap: wrap; gap: 6px; font: 12.5px var(--mono); color: var(--fg-faint); margin-bottom: 20px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--fg-faint); margin-bottom: 24px; }
+.crumbs .sep { color: var(--border); }
 .crumbs a { color: var(--fg-faint); }
 .crumbs a:hover { color: var(--accent); }
 .crumbs .cur { color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
 .note-head h1, .page h1, .home h1 { font-size: 30px; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 700; }
 .note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--fg-faint); min-height: 27px; }
+.note-meta .growth-badge { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 500; }
 .views-slot { display: inline-flex; align-items: center; gap: 8px; visibility: hidden; }
 .views-slot.on { visibility: visible; }
 .note-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
@@ -298,9 +300,9 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 
 .chip {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 9px; border-radius: 999px;
+  padding: 2px 8px; border-radius: 999px;
   font: 12px var(--mono); color: var(--fg-muted);
-  background: var(--bg-side); border: 1px solid var(--border);
+  background: transparent; border: 1px solid var(--border);
   transition: color .15s, border-color .15s, background .15s;
 }
 .chip:hover { color: var(--accent); border-color: var(--accent); background: var(--bg-hover); text-decoration: none; }
@@ -580,16 +582,15 @@ pre .copy:hover { color: var(--fg); }
 .note-actions { display: inline-flex; gap: 6px; margin-left: auto; }
 .reading-action {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 11px; border-radius: 999px;
-  font: 500 12.5px var(--font); color: var(--fg-muted);
-  background: transparent; border: 1px solid var(--border);
-  cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+  padding: 5px 9px; border-radius: 6px;
+  font: 500 13px var(--font); color: var(--fg-muted);
+  background: transparent; border: 0;
+  cursor: pointer; transition: color .15s, background .15s;
 }
 .reading-action svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
-.reading-action:hover { color: var(--accent); border-color: var(--accent); background: var(--bg-hover); }
+.reading-action:hover { color: var(--accent); background: var(--bg-hover); }
 .reading-action[aria-pressed="true"] {
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .reading-action[aria-pressed="true"] svg { fill: currentColor; }

@@ -289,7 +289,8 @@
   fetch('https://dlrudqls99.goatcounter.com/counter' + location.pathname + '.json')
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (!d || d.count == null) return;
+      var n = d && d.count != null ? parseInt(String(d.count).replace(/[^0-9]/g, ''), 10) : 0;
+      if (!n) return;
       countEl.textContent = d.count;
       document.querySelectorAll('[data-views]').forEach(function (el) { el.classList.add('on'); });
     })
