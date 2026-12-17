@@ -9,89 +9,104 @@ description: "Deciding the order workflow steps run in: BFS, DFS, and topologica
 
 A question kept coming up at work: when a workflow has ten steps and some depend on each other, how do you decide the order they run in? It sounds simple until you draw it out. Step C needs A, step D needs B and C, and B was supposed to run after D all along.
 
+Picture each task as a box and each dependency as an arrow. A topological order is any list of those boxes with every prerequisite appearing before the task that needs it.
+
 That is a graph problem, and I had not thought about graphs properly since university.
 
-## The problem
+## Two branches, one write
 
-In school, a graph was circles and arrows. In practice, it is a dependency list, a workflow, a call chain. The drawing is the same. The stakes are higher, because a wrong order means a job runs before its input exists.
-
-So: given tasks and their dependencies, what order is allowed — and how do I notice when no valid order exists?
-
-## How I would solve it
-
-First, the relationship. A graph is nodes connected by edges. A tree is a graph with no cycles, every node except the root having exactly one parent. That rule makes trees easy: exactly one path between any two nodes. Most trees I meet are file systems, org charts, JSON, DOM trees. The useful question is rarely "is this balanced." It is "how do I visit every node, and in what order."
-
-There are two basic ways to walk. Breadth-first search (BFS) goes level by level: all neighbors first, then their neighbors. It is the "closest first" search, the natural pick for the shortest path in an unweighted graph or for processing things in layers. Depth-first search (DFS) goes as deep as it can down one path before backtracking. It is the "follow the thread" search, good for exploring a dependency chain to its end or detecting a cycle.
-
-The implementation difference is small: BFS uses a queue, DFS uses a stack (or recursion, a stack in disguise). A queue makes you finish the current level before going deeper; a stack makes you go deeper before coming back. The data structure is the strategy. Honestly, I used to reach for DFS by default because recursion feels natural in Python. For shortest-path questions, that habit gives the wrong answer.
-
-For the workflow order itself, the tool is topological sort. Given a directed graph with no cycles, it produces an order where every task comes after the things it depends on. That is exactly what a workflow engine does.
-
-The algorithm I like is Kahn's, because it mirrors how a scheduler thinks. Start with tasks that have no dependencies — in-degree zero — in a queue. Take one out, add it to the result, remove its outgoing edges. That may free up new tasks. Repeat until the queue is empty. If it runs out but tasks remain, there is a cycle: something depends on itself, and no valid order exists.
-
-That failure is the interesting part. It is not a bug in the sort — it is the system telling you the dependency graph is broken. In a workflow tool, that is when you show the user an error instead of running steps in a wrong order. Detecting the cycle is the feature.
-
-One more detail: the order is usually not unique. Independent tasks can come in either order, which is why schedulers can run them in parallel.
-
-Here is the small workflow I tried: extract, validate, enrich, register, notify.
+Here is a smaller example I can run on paper. An importer extracts a product ID and price from a supplier file. One check validates the price and currency. Another looks up the ID in a local catalog. Both must succeed before the importer registers the price. The last step notifies the buyer.
 
 ```mermaid
 flowchart LR
     A[extract] --> B[validate]
-    B --> C[enrich]
+    A --> C[enrich]
     B --> D[register]
     C --> D
     D --> E[notify]
 ```
 
-**Extract.** The only task with no dependencies, so its in-degree is zero. Kahn's algorithm starts here, because nothing has to run before it.
+An arrow means **the work on the left must finish successfully before the work on the right can start**. That word "successfully" is a choice. A cleanup task might have to run even when its predecessor fails.
 
-**Validate.** Depends on extract, and fans out to two tasks. A node can free up several tasks at once, and the algorithm handles that with no special case.
+Suppose the five steps take 100, 300, 600, 80 and 20 ms respectively. With one worker that is 1,100 ms. With two workers and no overhead, it is 100 + max(300, 600) + 80 + 20 = **800 ms**. Cutting validation to 50 ms would save nothing on that second plan. The catalog lookup is on the critical path.
 
-**Enrich.** Depends on validate only. It must finish before register, but it does not care about anything else in the graph.
+I would draw a different graph if enrichment sent unvalidated input to an external service. If policy says the value cannot leave the system before validation, add an edge from validate to enrich. The extra 300 ms is part of meeting the requirement.
 
-**Register.** The joining point. It waits for both validate and enrich, so its in-degree only reaches zero after both edges are removed.
+## Why a walk gives the wrong answer
 
-**Notify.** The last task, with no outgoing edges. When the queue empties and every task is in the result, the order is valid. If tasks remain but the queue is empty, there is a cycle.
+An undirected tree is connected and has no cycles. Root it, and each node except the root has one parent. In this workflow, register has two parents. Drawing the workflow as a folder tree would either lose a prerequisite or make one write look like two.
+
+I use **BFS** when I want the fewest hops between two nodes. A queue visits the closest nodes first in an unweighted graph. Add a direct edge from extract to register, and BFS finds register one hop away. That shortcut does nothing to remove the two checks. Reachability and readiness answer different questions.
+
+I use **DFS** to follow a dependency chain. A stack, explicit or recursive, keeps track of the current path. In a directed graph, an edge back to a node on that path proves a cycle. An edge to a node visited on an earlier, finished path does not. Otherwise the two paths to register would look like a bug.
+
+For execution I like **Kahn's algorithm**. Count the incoming edges at each node. Start with the zeroes. As a prerequisite completes, decrement each dependent's count once and release it when the count reaches zero. With an adjacency list, making a complete topological plan takes O(V + E) time: one pass over the vertices and a constant number of visits per edge. If the queue empties with unprocessed nodes, the graph contains a cycle. In a live scheduler an empty ready queue can also mean work is still running.
+
+## Run the slower branch first
+
+Python's [TopologicalSorter](https://docs.python.org/3/library/graphlib.html) takes the reverse representation of the arrows above: a task points to its **prerequisites**. I use `prepare()` before dispatch so a cycle in a later step cannot leave the first half of an import written. The explicit name check matters too. The library treats an undeclared predecessor as a new node with no dependencies.
 
 ```python
-from collections import deque
+from graphlib import TopologicalSorter, CycleError
 
-# task -> tasks that must run AFTER it
-WORKFLOW = {
-    "extract":  ["validate"],
-    "validate": ["enrich", "register"],
-    "enrich":   ["register"],
-    "register": ["notify"],
-    "notify":   [],
+deps = {
+    "extract": set(),
+    "validate": {"extract"},
+    "enrich": {"extract"},
+    "register": {"validate", "enrich"},
+    "notify": {"register"},
 }
 
-def topo_sort(graph):
-    in_degree = {node: 0 for node in graph}
-    for nexts in graph.values():
-        for nxt in nexts:
-            in_degree[nxt] += 1
+def plan(graph):
+    missing = set().union(*graph.values()) - graph.keys()
+    if missing:
+        raise ValueError(f"unknown tasks: {sorted(missing)}")
+    steps = TopologicalSorter(graph)
+    steps.prepare()
+    return steps
 
-    queue = deque([n for n, d in in_degree.items() if d == 0])
-    order = []
-    while queue:
-        node = queue.popleft()
-        order.append(node)
-        for nxt in graph[node]:
-            in_degree[nxt] -= 1
-            if in_degree[nxt] == 0:
-                queue.append(nxt)
+steps = plan(deps)
+assert steps.get_ready() == ("extract",)
+steps.done("extract")
+assert set(steps.get_ready()) == {"validate", "enrich"}
 
-    if len(order) != len(graph):
-        raise ValueError("cycle detected — no valid order exists")
-    return order
-
-print(topo_sort(WORKFLOW))
-# ['extract', 'validate', 'enrich', 'register', 'notify']
+# Simulate a slow validator. The catalog responds first this time.
+steps.done("enrich")
+assert steps.get_ready() == ()
+assert steps.is_active()
+steps.done("validate")
+assert steps.get_ready() == ("register",)
+steps.done("register")
+assert steps.get_ready() == ("notify",)
+steps.done("notify")
+assert not steps.is_active()
 ```
 
-"Validate" fans out to two tasks, and the algorithm handles it with no special case. I also added a cycle on purpose — "notify" pointing back to "extract" — just to see the error feel familiar instead of surprising.
+These calls simulate successful completions. The sorter doesn't run a worker or know if a price is valid. If validation rejects the row, I would stop that import and report the bad field, not call `done("validate")` in a `finally` block. That would release the write.
 
-## What I took away
+## Which tasks are actually in the cycle?
 
-BFS is closest-first, DFS is follow-the-thread, topological sort is the order a workflow is allowed to run in. The habit I want to keep is drawing the graph before writing code. If I cannot sketch the nodes and arrows on paper, I do not understand the dependencies yet. The drawing is the thinking; the code is just the typing.
+Suppose someone asks for the new registration number in the catalog lookup. Make that change and run this after the first block:
+
+```python
+try:
+    plan(dict(deps, enrich={"extract", "register"}))
+except CycleError as error:
+    path = error.args[1]
+    assert path[0] == path[-1]
+    assert set(path) == {"register", "enrich"}
+    print(" -> ".join(path))
+else:
+    raise AssertionError("cyclic plan accepted")
+
+try:
+    plan(dict(deps, notify={"regitser"}))
+except ValueError as error:
+    assert "regitser" in str(error)
+else:
+    raise AssertionError("typo accepted")
+```
+
+Notify is blocked, but it isn't part of the loop. Removing it won't help. I would ask whether enrichment needs the **existing product ID** or the **new registration number**. If it's the latter, split the lookup from the later update that needs the number. The code cannot decide which dependency was intended.
+
+**Try one more failure.** Send the same enrichment completion twice before validation finishes. The second `steps.done("enrich")` should raise `ValueError`, and register must still be unavailable. A naive counter that decrements twice would release the write. For a worker receiving duplicate callbacks, persist a unique completion per (run, task) and release dependents only on the first successful transition. That protects scheduling. A retry after the price was written but before the worker acknowledged it still needs a stable idempotency key at the write itself.

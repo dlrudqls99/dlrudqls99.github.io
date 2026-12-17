@@ -7,90 +7,142 @@ tags: [concurrency, threads, processes, locks, deadlock, fde]
 description: "A counter that loses increments only sometimes: race conditions, locks, and deadlock, with a small Python experiment."
 ---
 
-The bugs I trust least are the ones that disappear when I try to reproduce them. A concurrency bug fails once in a while, usually when the system is busy, and then behaves perfectly while I am watching it. I have lost more time to "it worked when I ran it again" than to any other sentence in debugging.
+A race happens when the result depends on which worker gets there first. If two people edit revision 7, checking that the record is still revision 7 when writing is what stops the second save from quietly wiping out the first.
 
-More and more of my work runs at the same time: parallel API calls, background jobs, several requests hitting the same record at once. So I went back to the basics.
+## Practice this
 
-## The problem
+**Say it in 60 seconds.** I make the shared state and smallest atomic operation explicit. Within one process that's a lock or no shared mutation; across workers I need a database constraint or version check instead of pretending a Python lock protects all writers.
 
-Two threads each add 1 to a shared counter, 2,000 times. The result should be 4,000. Sometimes it is not. The code looks correct line by line, and on a quiet machine it passes a hundred times. Under load it fails once.
+**Try it without the notes.** Force two workers to read the same draft version with a barrier. Run both updates and require exactly one commit with the expected version; the other returns a stale-version conflict, not a silent overwrite.
 
-That is the whole problem with concurrency: the bug is not in any single line. It is in the timing between lines.
+The bugs I trust least are the ones that disappear when I try to reproduce them. Two people open the same draft. One corrects a number. A background job finishes rewriting a paragraph. Both saves say “success.” The number goes back to what it was.
 
-## How I would solve it
+I used to start with “Do we need a lock?” Now I want to see both writes.
 
-First, what is shared? A process has its own memory, so two processes cannot overwrite each other's variables. Safe, but heavy. Threads live inside one process and share its memory. Cheap and easy to communicate with, and dangerous for exactly the same reason. Shared memory is the whole story.
+## Reduce it to a counter
 
-One Python fact I keep reminding myself of: the GIL means only one thread runs Python bytecode at a time. Threads do not speed up CPU-heavy work in Python. They help when the work is waiting — on a network call, a file, a database. For real CPU parallelism, reach for processes.
-
-Now the counter. `counter += 1` looks like one step, but it is three: read, add one, write back. Two threads can read the same old value, both add one, and both write back the same new value. Two increments happened. The counter went up by one. That is a race condition: the result depends on the order things happen to run in.
-
-Here is that race, step by step:
+Suppose two threads each add one to a shared counter 2,000 times. I expect 4,000. The interesting part fits into a single pair of increments:
 
 ```mermaid
 sequenceDiagram
     participant A as Thread A
     participant C as Shared counter
     participant B as Thread B
-    A->>C: read value 5
-    B->>C: read value 5
-    A->>C: write back 6
-    B->>C: write back 6
-    Note over C: two increments, counter up by one
+    A->>C: read 5
+    B->>C: read 5
+    A->>C: write 6
+    B->>C: write 6
+    Note over C: Expected 7, stored 6
 ```
 
-**Thread A reads.** It loads the current value, 5, into its own working copy. Nothing has changed in the shared counter yet.
+The second write is based on a value that is no longer current. Running the same loop a thousand times and getting 4,000 every time would not establish that the read and write are indivisible.
 
-**Thread B reads.** Before A writes anything, B also reads 5. Both threads now believe the next value should be 6.
-
-**Thread A writes back 6.** Correct on its own. One increment happened, and the counter moved from 5 to 6.
-
-**Thread B writes back 6.** Also correct on its own, and that is the trap. B overwrites A's result with the same 6, so one increment silently disappears.
-
-**The shared counter.** Two increments ran, the counter went up by one. No line of code is wrong; the timing between lines is the bug.
-
-The fix is to make those three steps happen as one unit. That is what a lock is for: only one thread enters the critical section at a time, everyone else waits. The habit I am building is keeping critical sections small. Lock, do the tiny thing that must be atomic, unlock. The slow calls and logging happen outside, or I have quietly made my program single-threaded again.
-
-Locks have their own failure mode. Thread A holds lock 1 and wants lock 2. Thread B holds lock 2 and wants lock 1. Neither can proceed, neither lets go, and the program just stops. No error, no crash — silence. That is deadlock. The practical way out is to break the circle: if every thread always takes locks in the same global order, lock 1 before lock 2, everywhere, the circle can never form. And never wait forever on a lock. A timeout turns a silent freeze into a message I can read.
-
-Here is the experiment I ran. Two threads, 2,000 increments each, once without a lock and once with. The tiny pause between reading and writing makes the race show up reliably instead of once in a blue moon.
+Here is the small experiment I keep around. The unlocked branch deliberately yields between the read and the write. It demonstrates a possible interleaving, not a promise that a particular Python version will interrupt a plain `+=` in the same place.
 
 ```python
-import threading
-import time
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+from time import sleep
 
-counter = 0
+def run_counter(locked):
+    count = 0
+    lock = Lock()
 
-def increment(n, lock=None):
-    global counter
-    for _ in range(n):
-        if lock is not None:
-            with lock:
-                counter += 1
-        else:
-            current = counter
-            time.sleep(0)  # pause so the race actually shows up
-            counter = current + 1
+    def increment():
+        nonlocal count
+        for _ in range(2000):
+            if locked:
+                with lock:
+                    count += 1
+            else:
+                old = count
+                sleep(0)
+                count = old + 1
 
-def run_counter(use_lock):
-    global counter
-    counter = 0
-    lock = threading.Lock() if use_lock else None
-    threads = [threading.Thread(target=increment, args=(2000, lock))
-               for _ in range(2)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-    return counter
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = [pool.submit(increment) for _ in range(2)]
+        for job in jobs:
+            job.result()
+    return count
 
-print("expected:       4000")
-print("without a lock:", run_counter(use_lock=False))
-print("with a lock:   ", run_counter(use_lock=True))
+print("unlocked:", run_counter(False))  # scheduling-dependent
+assert run_counter(True) == 4000
 ```
 
-The unlocked run landed near 2,000 instead of 4,000, as if one thread's work simply did not count. The locked run hit 4,000 exactly. Seeing the number come out wrong on purpose changed how I think about it. The race is not a rare edge case. It is the default outcome of unsynchronized shared state. It only hides because in real code the pause is a context switch that may or may not happen.
+The lock works because both threads use the **same lock** around the whole operation. In a conventional GIL-enabled build of CPython only one thread executes Python bytecode at a time, but a multi-step business operation can still interleave. A [free-threaded build](https://docs.python.org/3/library/threading.html#gil-and-performance-considerations) changes what can run in parallel, not the need to protect that operation.
 
-## What I took away
+## What should a second save mean?
 
-Concurrency is one question: what is shared, and who can touch it at the same time? Before I write concurrent code, I want to name the shared state and the smallest atomic step around it. And in Python, I ask whether the work is waiting or computing, because that decides threads versus processes more honestly than habit does.
+Back to the draft. The numbers below are a made-up trace. Assume the writer is authorized and the draft exists.
+
+| Time | Editor | Background worker |
+| --- | --- | --- |
+| 0 ms | Reads revision 7, quantity 12 | Reads revision 7, quantity 12 |
+| 80 ms | Corrects quantity to 21. Commits revision 8. | Still generating text about 12 units. |
+| 900 ms | Sees “Saved” | Tries to write the old draft plus a new summary. |
+
+Last writer wins would lose the correction. Updating only the summary column sounds better, but the sentence could still say “12 units.” The **input to the summary** changed. The right test is whether the generated text still describes the record I'm saving it against.
+
+For a counter, the database can apply both increments with `SET count = count + 1`. For the draft I want the opposite: reject one of the writes. Read a snapshot, compute outside the transaction, then make the check and write one statement:
+
+```sql
+UPDATE drafts
+SET summary = :summary, revision = revision + 1
+WHERE workspace_id = :workspace AND id = :id
+  AND revision = :seen AND state = 'draft';
+```
+
+Every change to relevant source fields must advance the revision. Affected rows: one means the edit was accepted, subject to commit. Zero means the precondition failed. The draft may be newer, already submitted, or unavailable in this workspace. Re-read through the same authorization path. Don't just fetch the latest revision number and attach it to the old summary.
+
+If the worker wins first, the editor's save can also lose the race. Keep the user's unsaved text on screen, show the current record, and offer a merge. For frequent conflicts I'd consider a separate revision for the fields the summary actually depends on. That avoids regenerating it because somebody changed a display preference, at the cost of maintaining the dependency list.
+
+## Force the collision instead of hoping for it
+
+This second experiment uses two SQLite connections to a temporary database. Each reads before the barrier opens. The reads finish outside a long-lived transaction, so the exercise tests the conditional write, not an attempt to upgrade two open read transactions. The winner is deliberately unspecified.
+
+```python
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Barrier
+
+def race(path):
+    with closing(sqlite3.connect(path, isolation_level=None)) as db:
+        db.execute("CREATE TABLE draft (id INTEGER PRIMARY KEY, rev INT, body TEXT)")
+        db.execute("INSERT INTO draft VALUES (1, 7, 'original')")
+
+    ready = Barrier(2, timeout=5)
+
+    def save(body):
+        with closing(sqlite3.connect(path, isolation_level=None)) as db:
+            rev, = db.execute("SELECT rev FROM draft WHERE id=1").fetchone()
+            ready.wait()
+            return db.execute(
+                "UPDATE draft SET body=?, rev=rev+1 WHERE id=1 AND rev=?",
+                (body, rev),
+            ).rowcount
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        writes = list(pool.map(save, ["editor", "worker"]))
+    assert sorted(writes) == [0, 1]
+    with closing(sqlite3.connect(path)) as db:
+        row = db.execute("SELECT rev, body FROM draft WHERE id=1").fetchone()
+    assert row == (8, ["editor", "worker"][writes.index(1)])
+
+with TemporaryDirectory() as directory:
+    race(Path(directory) / "draft.db")
+```
+
+Remove the revision predicate **and** its bound parameter. The same schedule now permits two successful writes and revision 9. No random sleeps needed. In production I'd run this against the actual database and isolation level. For example, [PostgreSQL at Read Committed](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED) rechecks the predicate against a concurrently updated row. At stricter isolation a transaction may instead need to restart after a serialization failure.
+
+## Three failures that look like “the second request failed”
+
+- **Stale version:** different operations used the same snapshot. Reconcile the edit or recompute the derived result.
+- **Duplicate delivery:** the same operation arrived twice. Persist a unique operation ID in the workspace and record its outcome in the same transaction as the change. Return the recorded result for a matching replay; reject reuse with a different payload. A version check alone can't tell a successful retry from an unrelated edit.
+- **Deadlock:** one transaction holds A and waits for B while another holds B and waits for A. Acquire records in a consistent order, keep remote calls outside the lock, and roll back before retrying the entire eligible transaction. A timeout alone doesn't fix the ordering.
+
+One last variation: the worker saves the draft and then sends an email. It crashes between the two. Which line of the SQL above guarantees the email arrives?
+
+None. I'd write a pending notification alongside the draft in the same transaction. A separate sender can retry it. If the mail service accepts a message but loses its reply, avoiding a duplicate still depends on its idempotency or reconciliation support. That boundary is where I'd stop claiming “exactly once.”

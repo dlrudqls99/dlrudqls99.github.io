@@ -9,6 +9,14 @@ redirect_from:
   - "/programming/python/practical-python-patterns/"
 ---
 
+If you need the five highest-scoring items from a stream, a min-heap can keep just those five. The smallest score in the heap is the threshold the next item has to beat. You do not need to keep or sort the entire stream.
+
+## Practice this
+
+**Say it in 60 seconds.** If I only need the best k candidates from a stream, I keep a min-heap of size k instead of sorting everything. That buys O(k) extra memory and O(n log k) work, but a full sort is simpler when I need the whole ranking or k is close to n.
+
+**Try it without the notes.** Implement a top-k stream with n unknown. Test duplicate scores, k = 0, and fewer than k candidates; tie-breaking should be deterministic and the heap never hold more than k.
+
 When I practice problem solving, I keep coming back to the same handful of patterns. They show up in my real work too — rate limiters, stream parsers, schedulers.
 
 The short version: each pattern is a trade. Once I see which trade the problem is asking for, the code is usually short. I wrote them down in one place, each with the smallest example that shows the idea.
@@ -98,6 +106,18 @@ class TokenBucket:
 
 Tokens refill over time, and each request spends one. It handles short bursts up to the bucket size.
 
+## Worked exercise: replay a messy import
+
+You have a 15-minute slice to implement, not a whole framework. Input is a sequence of records with stable IDs, integer revisions, and an optional deletion flag. Treat an equal revision as a repeat; if equal revisions can contain different content in your source, flag that conflict rather than silently picking a winner. Keep a tombstone so a late update cannot resurrect a removed record.
+
+| Input sequence | Result |
+| --- | --- |
+| A revision 2, A revision 1, A revision 2 again | One live A at revision 2. |
+| A revision 3 deleted, A revision 2 | No live A; revision 3 still exists as a tombstone. |
+| B revision 1 with one required field missing | Report the invalid record by ID without logging its payload. Specify whether the page retries or a durable quarantine lets it advance. |
+
+In Python, start with a pure reducer over a dictionary and unit-test these examples. Don't make the reducer call an API. Then say exactly where durable storage and checkpoint advancement go. **Senior follow-up:** If two workers can advance the same cursor, a pure reducer is insufficient. Compare one serialized writer per source with a compare-and-swap checkpoint and describe what the losing worker must do.
+
 ## 5. Temperature, top-k, and top-p are just ways of cutting a tail
 
 **When:** understanding how an LLM picks its next token. Given logits, the whole thing is a small piece of NumPy:
@@ -106,12 +126,16 @@ Tokens refill over time, and each request spends one. It handles short bursts up
 import numpy as np
 
 def sample(logits, temperature=1.0, top_k=0, top_p=1.0, rng=None):
-    rng = rng or np.random.default_rng()
+    if temperature < 0 or not 0 < top_p <= 1 or not 0 <= top_k <= len(logits):
+        raise ValueError("invalid sampling parameters")
+    if temperature == 0:
+        return int(np.argmax(logits))
+    rng = rng if rng is not None else np.random.default_rng()
     probs = np.exp((logits - logits.max()) / temperature)
     probs /= probs.sum()
 
-    if top_k:                                   # keep only the k best
-        idx = np.argpartition(-probs, top_k)[:top_k]
+    if 0 < top_k < len(probs):                  # keep only the k best
+        idx = np.argpartition(-probs, top_k - 1)[:top_k]
         mask = np.zeros_like(probs); mask[idx] = 1
         probs = probs * mask; probs /= probs.sum()
 

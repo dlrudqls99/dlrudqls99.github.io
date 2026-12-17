@@ -7,58 +7,52 @@ tags: [rag, llm, system-design, evaluation]
 description: "Defending a production RAG design decision by decision: retrieval quality, evaluation, cost, latency, and failure modes."
 ---
 
-I built a RAG system at work. It runs in production, real users ask real questions, and it mostly works — so I thought explaining it would be easy. Then I tried out loud, and it fell apart fast. I had made a lot of decisions, but defended none of them. This post is that homework: not the code, the reasoning behind it.
+The easiest way to lose a design discussion is to say “500-token chunks and top five” before saying what failed. The settings only make sense in relation to the errors they're meant to fix.
 
-## Chunking: 500 tokens, 20% overlap, and why
+A chunk is the passage the search index stores as one unit. If a chunk keeps a maintenance step but cuts off the warning right above it, the system can retrieve text that looks relevant and still produce the wrong answer.
 
-I started with fixed-size chunks, about 500 tokens, roughly 20% overlap. Honestly, a guess copied from a tutorial.
+## Case: the right manual exists, but search keeps missing its warning
 
-Small chunks give precise retrieval, but break context — a table split across two chunks is useless in both. Large chunks keep context, but drag in noise that eats the context window and confuses the model. 500 was where those two problems balanced for our documents.
+**Fictional design-review exercise.** A support corpus mixes repair tables, multi-step procedures, and two generations of the same product. The useful answer often depends on a model identifier and a qualifier such as “only before firmware 3.2.” The team has a local embedding model, a lexical index, and a strict CPU and query-latency budget. Documents cannot leave the environment. A baseline retrieves some relevant pages but misses the exact step or shows a superseded procedure.
 
-The overlap was the part I almost skipped — why store the same sentence twice? Then I found a case where the answer sat exactly on a chunk boundary, split in half, and neither half retrieved well. Overlap costs storage, which is cheap. Missing the answer costs trust, which is not.
+I would pin a document snapshot, index build, and ranking configuration to every experiment. Otherwise a refreshed manual can make a new chunking strategy look better even though nothing about the chunking improved.
 
-I also tried sentence-based splitting. It sounded cleaner, but hurt recall on our spec documents, where a single sentence means nothing without the paragraph around it. I dropped it. That is the kind of thing I want to say out loud: I tried it, here is what happened, here is why I went back.
-
-## Search: hybrid, then a reranker, top-k of 5
-
-Pure vector search is what I started with. It worked for questions phrased like the documents, failed quietly on the exact stuff: part numbers, error codes, product names. Embeddings are good at meaning, bad at spelling. So I added BM25 keyword search and combined scores. Hybrid search is not fancy — two imperfect tools covering each other's blind spots.
-
-Then a reranker reads the question against each candidate. It costs a little latency, but fixed our worst failure: the right document at rank 8, below seven almost-right ones, and the model answering from the wrong one.
-
-Top-k is 5 for the same reason. More context is not more knowledge — past a point, extra chunks add contradictions and the model guesses which to believe. Five was where our eval numbers stopped improving.
-
-## The constraint, the scale question, and three nos
-
-One constraint shaped the whole system: no internet access, and the data could not leave. That ruled out hosted APIs entirely — a smaller local model, local embeddings, strict allowlists. I used to apologize for that limitation. Now I think constraints are what make a design a design. Anyone can build RAG with unlimited budget and an open network.
-
-At 100x the documents, the first thing that breaks is not the model, it is the index: a flat index gets slower and harder to update, so you shard it and tune approximate search so recall does not fall off a cliff. Second is freshness — re-indexing everything nightly stops being cute, so index only what changed, with proof nothing went stale. Third is cost, since every chunk costs tokens on every question. Caching common questions is the unglamorous fix — boring and true.
-
-Three options I said no to. Fine-tuning: our data was too small and changed too often, and retrieval already solved the knowledge problem. Fine-tuning is for teaching behavior, not storing facts — that sentence took me a while to earn. A giant context window instead of retrieval: slow, expensive, and the model gets lost in the middle. Graph RAG: genuinely cool, genuinely overkill for our corpus.
-
-## Twenty questions turned opinions into numbers
-
-The habit that changed my thinking: build a tiny eval set before arguing about settings. Twenty questions, each with the document that should answer it. Measure how often the right one shows up in the top k.
-
-```python
-# eval_recall.py — tiny recall@k check.
-# eval_set: (question, expected_doc_id) pairs.
-
-def recall_at_k(eval_set, retrieve, k=5):
-    hits = 0
-    for question, expected_id in eval_set:
-        retrieved = retrieve(question, k)
-        if expected_id in retrieved:
-            hits += 1
-        else:
-            print(f"miss: {question!r} -> got {retrieved}")
-    return hits / len(eval_set)
-
-for k in [3, 5, 10]:
-    print(f"recall@{k}: {recall_at_k(eval_set, retrieve, k):.2f}")
+```mermaid
+flowchart LR
+    L["Lexical candidates"] --> M["Fuse ranked lists and deduplicate"]
+    V["Semantic candidates"] --> M
+    M --> C["Authorized, current candidates"]
+    C --> R["Optional rerank of a bounded set"]
+    R --> P["Assemble evidence under token budget"]
+    P --> Q["Evaluate evidence and answer separately"]
 ```
 
-This turns "chunk size 500 is fine" into "recall@5 went from 0.70 to 0.85 when I changed the chunking." A much better sentence to say out loud.
+## Which knob would I actually turn?
 
-## What I took away
+| Failure | First experiment | Rejected shortcut and why |
+| --- | --- | --- |
+| A table row loses its column headers or a safety qualifier. | Compare fixed windows to section-aware chunks; repeat a table's headers with each bounded row group, and test parent-section expansion for short steps. | Increase every chunk size. That can recover context but increases unrelated text, duplicate evidence, and generation cost. |
+| A paraphrase misses the right procedure, or a nearly identical part number wins. | Compare lexical-only with lexical plus vector. Fuse by rank instead of adding unrelated raw score scales; keep identifier matching as its own slice. | Replace keyword retrieval with embeddings. A near-neighbor can be topically close and operationally wrong. |
+| Gold evidence is at candidate rank 8 but only five chunks are passed downstream. | Try a bounded reranker or adjust candidate selection; compare at the same generator context budget. | Give the generator every hit. Conflicting manual editions and duplicate chunks consume the budget without guaranteeing better answers. |
 
-I do not ship a RAG setting I cannot defend out loud. I measure with 20 real questions before I argue about chunking or top-k. Every "no" needs a reason I can say in one sentence.
+Scope authorization and revision filters to each retriever; the diagram's eligibility stage is a final invariant check, not the sole filter. If using reciprocal rank fusion, a document's contribution from a list is `1 / (c + rank)` and zero when absent. Choose candidate depth and `c` with the evaluation set; the method sidesteps score calibration, it doesn't remove the need to measure relevance.
+
+## How I would diagnose the loss
+
+Measure a ladder, not a single score: gold revision eligible → appears in candidates → survives reranking → survives token-budget assembly → answer cites supporting text. Log candidate and final evidence IDs with stages and revisions. A higher candidate Hit@10 tells me nothing about generation if the right chunk gets cut during assembly. For a one-gold case, success if any gold evidence appears is Hit@k; for a multi-evidence question, measure the fraction of required evidence retrieved as Recall@k and separately check all-required-evidence coverage.
+
+Track p95 retrieval time, context tokens, and abstention on unavailable evidence. Compare paired results on the same cases. If reranking improves five paraphrases but breaks two exact part-code cases, drill into those reversals before averaging them away. A small set is enough to catch concrete regressions, not to claim universal improvement.
+
+## Practice: one change at a time
+
+Create four fictional chunks: `A` exact code `P-106` with firmware qualifier; `B` near-match `P-160`; `C` superseded `P-106` procedure; `D` the matching warning for a two-source question. Run the same mock questions through two ranked outputs:
+
+| Question | Gold | Baseline top 2 | Candidate top 2 |
+| --- | --- | --- | --- |
+| Exact `P-106` only | A | B, A | A, B |
+| Which warning applies with the procedure? | A and D | A, B | A, D |
+| Source not available to caller | none | C, B | no eligible evidence |
+
+**Pass:** explain why the first row is unchanged at Hit@2 but improves at rank 1; calculate second-row recall as `1/2 → 2/2`; exclude the third case from retrieval recall and grade abstention and evidence policy separately. Identify what changes if candidate p95 grows from 220 ms to 470 ms against a 400 ms budget. Don't roll out the slower variant as-is: reduce the candidate/rerank depth, route selectively, or improve the reranker before retesting.
+
+[Reference: Elastic documents rank fusion and its rank-window tradeoffs.](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion)

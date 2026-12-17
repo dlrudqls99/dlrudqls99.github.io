@@ -1,0 +1,60 @@
+- id: rag
+  title: "RAG and data pipelines"
+  question: "How do raw records become trustworthy, searchable answers?"
+  notes:
+    - post: 2026-12-17-rag-pipeline-over-legacy-json
+      practice: "Trace a record from JSON ingestion to an answer, then design for a changed or deleted record."
+    - post: 2026-11-14-designing-a-production-rag-system
+      practice: "Draw the offline index and online query path separately."
+    - post: 2026-11-19-production-rag-defended
+      practice: "Defend one retrieval choice and name the evidence that would change your mind."
+    - post: 2026-11-22-how-do-you-know-your-ai-system-is-working
+      practice: "Separate retrieval misses from unsupported claims in the final answer."
+- id: solution-design
+  title: "Customer and agent design"
+  question: "What should the system do, and what should stay under human control?"
+  notes:
+    - post: 2026-11-28-start-with-the-customer-solution-design-from-a-brief
+      practice: "Ask three clarifying questions, then define a first release and an acceptance test."
+    - post: 2026-11-14-llm-tool-calling-agent-loop
+      practice: "Trace a tool call from validation to result and say when the loop must stop."
+    - post: 2025-11-25-Prompting
+      practice: "Turn a vague instruction into a testable prompt and keep validation outside it."
+    - post: 2026-06-23-LoopEngineering
+      practice: "Explain how one feedback signal changes the next iteration."
+    - post: 2026-07-02-harness-engineering
+      practice: "Choose the smallest testable guardrail before adding another tool."
+- id: reliability
+  title: "Production reliability"
+  question: "How would you isolate a failure and limit its blast radius?"
+  notes:
+    - post: 2026-11-25-operating-llms-in-production
+      practice: "Budget latency and pick bounded retries, timeouts, and fallback behavior."
+    - post: 2026-12-17-api-timeouts-behind-the-vpn
+      practice: "Separate DNS, connectivity, TLS, and application timing before changing settings."
+    - post: 2026-12-12-agent-server-keeps-freezing
+      practice: "Use evidence to distinguish exhaustion from a deadlock or a slow upstream."
+    - post: 2026-12-07-concurrency-process-thread-lock-deadlock
+      practice: "Trace a lost update and explain which consistency control prevents it."
+- id: implementation
+  title: "Implementation fundamentals"
+  question: "Can you turn a design decision into a small, testable slice?"
+  notes:
+    - post: 2026-11-14-practical-python-patterns
+      practice: "Write a small function, a happy-path test, and one edge-case test."
+    - post: 2026-11-17-hash-tables-in-practice
+      practice: "Pick a key for deduplication and explain what eviction would change."
+    - post: 2026-12-01-big-o-is-a-tradeoff-not-a-grade
+      practice: "Explain your complexity choice with data size, memory, and access patterns."
+    - post: 2026-12-04-trees-graphs-bfs-dfs-topological-sort
+      practice: "Order a set of dependent jobs and say how you detect a cycle."
+- id: reference
+  title: "Further reading"
+  question: "Keep these for reference after the core practice tracks."
+  notes:
+    - post: 2026-07-02-ai-ready-codebase
+      practice: "Make one file or interface easier for a teammate to find and change."
+    - post: 2026-10-18-react-concepts
+      practice: "Decide where state belongs in a small review screen."
+    - post: 2025-11-23-building-my-blog
+      practice: "Follow the path from Markdown source to a deployed static page."

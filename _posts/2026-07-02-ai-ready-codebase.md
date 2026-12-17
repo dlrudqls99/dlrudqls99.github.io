@@ -9,9 +9,31 @@ redirect_from:
   - "/ai/engineering/cost-optimization/ai-ready-codebase/"
 ---
 
+A token is a small piece of text the model processes, not necessarily a whole word. If every task starts by reading the same long files, you're repeatedly paying for context that a short repository map might provide once.
+
+## Practice this
+
+**Say it in 60 seconds.** I first measure where tokens go: discovery, repeated context, or output. A short repository map can cut exploration, while a stable common prompt prefix may get cache hits where the provider supports it; neither helps if the retrieved context is wrong.
+
+**Try it without the notes.** Run the same repo task with and without a concise file map. Compare total input tokens, cached tokens if reported, and whether the patch passes the same checks; keep the map only if correctness holds.
+
 I used to think an AI coding agent reads some code, writes some code, and is done. This lecture broke that model.
 
 Most of the cost, and most of the failures, happen before any code is written. The agent is just trying to find its way around.
+
+## Worked case: make the second team able to change the API
+
+*Fictional exercise. All sizes and timings are illustrative.*
+
+Two teams use a returns API in a 60-package monorepo. A small request-field change requires finding a generated client, a hand-written adapter, and the real schema. New code assistants often edit the generated client because its type is the first match. The observable problem is not just token usage: reviewers spend time rejecting mechanically plausible changes that cannot survive regeneration.
+
+**Decision.** Put a short ownership map beside the service: canonical schema, generation command, contract-test command, and reviewer. Build a narrow command that tests the schema, consumer fixture, and regenerated-client diff. Make generated files clearly marked. Keep the human contract in code or tested fixtures, rather than copying it into a large agent instruction file that can drift.
+
+**Reject:** rewriting all sixty packages for the assistant. Start with the boundary that causes recurring failed reviews. Likewise, a larger context window can make discovery easier but does not tell the assistant which artifact is authoritative. Cache savings, if any, are separate from correctness and depend on your provider and request shape.
+
+**Debug the incident.** A local targeted test passes but CI regenerates the client and drops the new field. The changed files show only a generated client. First reproduce the regeneration diff; then check whether the canonical schema and contract fixture changed. Track time to first passing check, regeneration failures, and review rework. Use the same task and starting checkout when comparing before and after.
+
+**20-minute drill.** Create a tiny schema fixture, a generated snapshot, and one consumer example using `reason_code`. Deliberately change only the snapshot. Your check should regenerate it and fail with the exact file to fix, then pass when the source schema and fixture agree. **Senior follow-up:** a breaking schema change must ship while an old consumer is still deployed; show how you'd preserve compatibility, decide when to remove it, and prove that consumers have migrated.
 
 ## Exploration is most of the bill
 
