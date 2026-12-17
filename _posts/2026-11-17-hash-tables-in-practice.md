@@ -24,6 +24,24 @@ If the hash function spreads keys out evenly, each bucket has only one or two en
 
 You pay a small cost — computing the hash — to skip searching through everything.
 
+```mermaid
+flowchart LR
+    A[Key] --> B[Hash function<br/>one number]
+    B --> C[Modulo<br/>bucket index]
+    C --> D[Bucket array]
+    D --> E[Entry in bucket<br/>key and value]
+```
+
+**Key.** The thing you look up, like a string or a number. It must be hashable, which is why a list cannot be a dict key.
+
+**Hash function.** Turns the key into one number. A good one spreads different keys to different numbers, so entries do not pile up in one place.
+
+**Modulo.** The hash number is usually huge, so we take it modulo the array size. That gives an index that always fits inside the bucket array.
+
+**Bucket array.** The actual storage. Lookup jumps straight to one bucket instead of scanning every entry, which is where the speed comes from.
+
+**Entry in bucket.** The key and value stored at that index. If two keys land in the same bucket, that is a collision, which is the next section.
+
 ## Collisions always happen, so the fix has to be built in
 
 Two different keys sometimes land in the same bucket. This is not a rare edge case. With enough keys, it always happens.

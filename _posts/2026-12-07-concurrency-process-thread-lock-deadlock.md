@@ -25,6 +25,30 @@ One Python fact I keep reminding myself of: the GIL means only one thread runs P
 
 Now the counter. `counter += 1` looks like one step, but it is three: read, add one, write back. Two threads can read the same old value, both add one, and both write back the same new value. Two increments happened. The counter went up by one. That is a race condition: the result depends on the order things happen to run in.
 
+Here is that race, step by step:
+
+```mermaid
+sequenceDiagram
+    participant A as Thread A
+    participant C as Shared counter
+    participant B as Thread B
+    A->>C: read value 5
+    B->>C: read value 5
+    A->>C: write back 6
+    B->>C: write back 6
+    Note over C: two increments, counter up by one
+```
+
+**Thread A reads.** It loads the current value, 5, into its own working copy. Nothing has changed in the shared counter yet.
+
+**Thread B reads.** Before A writes anything, B also reads 5. Both threads now believe the next value should be 6.
+
+**Thread A writes back 6.** Correct on its own. One increment happened, and the counter moved from 5 to 6.
+
+**Thread B writes back 6.** Also correct on its own, and that is the trap. B overwrites A's result with the same 6, so one increment silently disappears.
+
+**The shared counter.** Two increments ran, the counter went up by one. No line of code is wrong; the timing between lines is the bug.
+
 The fix is to make those three steps happen as one unit. That is what a lock is for: only one thread enters the critical section at a time, everyone else waits. The habit I am building is keeping critical sections small. Lock, do the tiny thing that must be atomic, unlock. The slow calls and logging happen outside, or I have quietly made my program single-threaded again.
 
 Locks have their own failure mode. Thread A holds lock 1 and wants lock 2. Thread B holds lock 2 and wants lock 1. Neither can proceed, neither lets go, and the program just stops. No error, no crash — silence. That is deadlock. The practical way out is to break the circle: if every thread always takes locks in the same global order, lock 1 before lock 2, everywhere, the circle can never form. And never wait forever on a lock. A timeout turns a silent freeze into a message I can read.

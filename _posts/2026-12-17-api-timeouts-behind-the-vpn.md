@@ -29,6 +29,32 @@ curl -o /dev/null -s -w "dns %{time_namelookup} connect %{time_connect} tls %{ti
 
 Run it in a loop from the customer's server and compare the slow runs with the fast ones. Where the extra seconds sit is where I look.
 
+Here is the request as a sequence, because each step can hang for its own reason:
+
+```mermaid
+sequenceDiagram
+    participant C as Client on customer server
+    participant D as DNS
+    participant V as VPN and firewall
+    participant A as Cloud API
+    C->>D: look up host name
+    C->>V: open TCP connection
+    V->>A: forward connection
+    C->>A: TLS handshake
+    C->>A: send request
+    A-->>C: response
+```
+
+**DNS lookup.** Turning the host name into an address. Usually fast, but it is a separate step with its own timing, so it gets measured separately.
+
+**TCP connection through the VPN.** Opening the connection means packets travel through the tunnel and the firewall. This is where idle connections quietly die: the firewall forgets them, and the client only finds out when it tries to use one.
+
+**TLS handshake.** Setting up encryption costs extra round trips. On a VPN with real latency, paying this on every request adds up fast.
+
+**Send request.** The actual data. This is where packet size matters: large payloads can hang if packets too big for the tunnel get dropped silently.
+
+**Response.** The first byte back tells me the server is alive and working. If everything before this was fast and this step is slow, the problem is probably not the network at all.
+
 Now the clues. "First call after a quiet period fails" makes me suspect dead idle connections. Firewalls and NAT devices quietly forget connections that sit idle too long. My client still thinks the connection is open, sends a request into the void, and waits. TCP does retransmit lost packets, but with growing waits between tries, so a dead connection can eat the whole 30 seconds before anyone gives up. The retry works because it opens a fresh connection.
 
 "Small requests are safer" points somewhere else: packet size. A VPN wraps each packet in extra headers, so the biggest packet that fits through is smaller than on a normal network. If something along the path silently drops packets that are too big instead of reporting the problem, small requests pass and large ones hang and retransmit. This is the classic VPN trap, and honestly it is the one I would forget to check.

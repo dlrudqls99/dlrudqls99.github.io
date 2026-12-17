@@ -29,6 +29,33 @@ I think of it as rent versus buying. A linear scan is rent: cheap to start, expe
 
 The other tradeoff is time against memory. A hash table gives O(1) lookups but holds the whole structure in memory. A sorted array needs no extra memory, but every lookup costs O(log n) and inserting means shifting things around. Neither is better. It depends on what you are short of. The question I ask now: what is scarce here, time or memory? If I cannot answer that, I do not understand the problem yet.
 
+Here is the decision as I now draw it:
+
+```mermaid
+flowchart TD
+    A[How big does n get] --> B[How often do we search]
+    B --> C{Few searches}
+    C -->|yes| D[Linear scan<br/>pay per search]
+    C -->|no| E[Sort once<br/>cheap binary search]
+    B --> F{What is scarce}
+    F -->|memory| G[Sorted array<br/>no extra structure]
+    F -->|time| H[Hash table<br/>extra memory for speed]
+```
+
+**How big does n get.** The first question, before any complexity letter. If n stays in the hundreds, most choices are fine and readable code wins.
+
+**How often do we search.** The second question. A cost paid once only makes sense if it is shared by many searches later.
+
+**Linear scan.** Rent. No setup cost, but every search pays full price. Right when searches are rare.
+
+**Sort once.** Buying. Sorting costs O(n log n) up front, then each binary search is O(log n). Right when searches are frequent enough to pay the sort back.
+
+**What is scarce.** The other axis of the tradeoff. Something is always limited, and naming it decides the structure.
+
+**Sorted array.** The memory-saving side. No extra structure to hold, but lookups cost O(log n) and inserts shift elements around.
+
+**Hash table.** The time-saving side. O(1) lookups, paid for by holding the whole structure in memory.
+
 Instead of guessing, I measured it. A hundred thousand items, a thousand lookups, both approaches timed with `timeit`.
 
 ```python

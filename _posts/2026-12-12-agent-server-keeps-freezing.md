@@ -34,6 +34,27 @@ Second, memory. SSH lagging means the whole machine is slow, not just my process
 
 I think the two suspects are actually one loop. A slow downstream API makes requests pile up. Each piled-up request holds a socket and some memory. File descriptors climb, RAM fills, swap starts, everything gets slower, and requests pile up even more.
 
+Drawn out, the loop looks like this:
+
+```mermaid
+flowchart LR
+    A[Slow downstream API] --> B[Requests pile up]
+    B --> C[Sockets and memory held<br/>file descriptors climb]
+    C --> D[RAM fills<br/>swap thrashing]
+    D --> E[Everything gets slower]
+    E --> B
+```
+
+**Slow downstream API.** The trigger. One dependency gets slow, and requests that should finish in milliseconds start waiting.
+
+**Requests pile up.** Waiting requests do not disappear. New ones keep arriving, so the queue of unfinished work grows.
+
+**Sockets and memory held.** Each waiting request holds an open socket, which is a file descriptor, plus its own memory. This is where the descriptor count climbs toward the limit.
+
+**RAM fills, swap thrashing.** With 4 GB of RAM, held memory pushes the machine into swap. The OS spends its time moving pages to and from disk instead of doing work, which is why even SSH feels slow.
+
+**Everything gets slower.** Slower responses mean requests wait longer, which piles up more requests. The arrow back to the start is the whole problem: the loop feeds itself until a restart breaks it.
+
 So the fix is to bound everything a request touches:
 
 - One connection pool per downstream, with a fixed size. The pool size is the file descriptor budget.

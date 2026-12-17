@@ -35,6 +35,25 @@ One more detail: the order is usually not unique. Independent tasks can come in 
 
 Here is the small workflow I tried: extract, validate, enrich, register, notify.
 
+```mermaid
+flowchart LR
+    A[extract] --> B[validate]
+    B --> C[enrich]
+    B --> D[register]
+    C --> D
+    D --> E[notify]
+```
+
+**Extract.** The only task with no dependencies, so its in-degree is zero. Kahn's algorithm starts here, because nothing has to run before it.
+
+**Validate.** Depends on extract, and fans out to two tasks. A node can free up several tasks at once, and the algorithm handles that with no special case.
+
+**Enrich.** Depends on validate only. It must finish before register, but it does not care about anything else in the graph.
+
+**Register.** The joining point. It waits for both validate and enrich, so its in-degree only reaches zero after both edges are removed.
+
+**Notify.** The last task, with no outgoing edges. When the queue empties and every task is in the result, the order is valid. If tasks remain but the queue is empty, there is a cycle.
+
 ```python
 from collections import deque
 
