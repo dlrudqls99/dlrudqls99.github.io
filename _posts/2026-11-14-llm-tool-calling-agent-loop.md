@@ -9,11 +9,57 @@ redirect_from:
   - "/ai/agents/llm-tool-calling-agent-loop/"
 ---
 
+A tool is a function the application exposes to the model, such as looking up an order. The model can request a call, but your code decides whether it has permission and which arguments are safe to use.
+
+## Practice this
+
+**Say it in 60 seconds.** A tool call is a request from the model, not permission to run arbitrary code. I validate the name and arguments, dispatch only allowed tools, return their result with the call ID, and cap the loop; writes get an explicit approval boundary.
+
+**Try it without the notes.** Stub calls for a valid lookup, malformed arguments, and an unsupported tool. Assert the valid call executes once, the others never dispatch, and repeated bad calls hit the step cap.
+
 Tool calling confused me at first because the name sounds like the model runs code. It doesn't.
 
 The short version: the model only writes a request — "call this tool with these arguments." My code runs the tool, and my code can also say no. Once I understood that, agent frameworks stopped looking like magic. Most of them are this one loop with better packaging.
 
+## Worked case: the return was created, but the caller timed out
+
+*Fictional exercise. All IDs and numbers below are illustrative.*
+
+A support agent may look up an order and prepare a return, but only a human can approve submission. A read commonly takes 400 ms; submission can outlast the caller's two-second timeout. A worker can also restart between making the request and saving its result. A useful UI must distinguish **rejected**, **pending confirmation**, and **created**; “something went wrong” invites the operator to submit again.
+
+**Decision.** Let the model propose lookup and draft arguments. Keep submission in an application-owned state machine, not in the conversation. Approve a specific draft revision, then persist a submission intent with a stable key derived from the tenant, draft ID, and approved revision. A worker uses that same key on every safe retry. Editing the draft invalidates prior approval. A tool schema checks argument shape; authenticated tenant scope and revision checks decide permission.
+
+```mermaid
+flowchart LR
+  A["Draft revision 7"] --> B["Human approves revision 7"]
+  B --> C["Persist submission intent"]
+  C --> D["Submit with stable key"]
+  D -->|confirmed| E["Created"]
+  D -->|timeout| F["Unknown: query or reconcile"]
+  F -->|confirmed| E
+```
+
+**Reject:** “Retry the whole agent turn.” The model may generate a new call ID or changed arguments, and neither is a suitable business idempotency key. If the downstream does not support deduplication or lookup by reference, do not promise exactly-once creation: route an ambiguous result to reconciliation rather than automatically repeating it.
+
+**Debug the incident.** The UI says pending, the external system has a return, and the queue shows a retry. Compare the stored intent, approved revision, downstream key, and lookup outcome. Count ambiguous submissions and duplicate business operations separately. Don't log private order contents to debug the timeline.
+
+**15-minute drill.** Stub a downstream function that stores the first result under a key and then raises `TimeoutError`. Redeliver the same intent twice; there must be one downstream return and an eventually confirmed UI state. Now change the draft to revision 8 before processing an approval for revision 7: expect no tool call. **Senior follow-up:** replace the downstream with one that has neither lookup nor idempotency. Draw where manual reconciliation starts, who owns it, and the condition for returning the intent to the queue.
+
 ## Five steps are the whole loop
+
+```mermaid
+flowchart TD
+  A["Model call"] --> B{"Tool requested?"}
+  B -->|No| C["Return final answer"]
+  B -->|Yes| D["Validate name, arguments and permission"]
+  D --> E{"Call allowed?"}
+  E -->|No| F["Return structured tool error"]
+  E -->|Yes| G["Execute with timeout and record result"]
+  F --> H{"Within step budget?"}
+  G --> H
+  H -->|Yes| A
+  H -->|No| I["Stop or hand off"]
+```
 
 ```text
 1. Send the user's question + a list of tool definitions to the model.

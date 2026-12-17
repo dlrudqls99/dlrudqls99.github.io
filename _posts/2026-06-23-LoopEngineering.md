@@ -10,11 +10,42 @@ redirect_from:
 slug: loop-engineering
 ---
 
+In a loop, one result becomes the input for the next attempt. A stopping rule answers a concrete question: after how many tries or what measured result should the system stop changing things?
+
+## Practice this
+
+**Say it in 60 seconds.** An agent loop needs a trigger, an objective stop condition, a limited budget, and a way to reject its own output. For a page-size task, I only accept a smaller result if a separate check says behavior still works; after repeated failures I stop and report the best verified result.
+
+**Try it without the notes.** Implement a three-attempt loop that accepts size reductions only when a test passes. Feed it a smaller broken candidate, a valid reduction, and a non-improvement; the broken candidate must never replace the baseline.
+
 First there was prompt engineering, then context engineering, then harness engineering. Now I keep seeing "loop engineering," so I watched a video by a developer from Anthropic to find out what is actually new.
 
 The short version: a loop replaces my back-and-forth with an AI — prompt, check, prompt again — with a system that runs that cycle by itself. It only works if it has two things written down first: a trigger and a goal it can verify.
 
 These are my notes, so I can come back to them instead of rewatching the whole thing.
+
+## Worked case: a maintenance loop keeps reporting success while undoing itself
+
+*Fictional exercise. The budgets below are examples.*
+
+A documentation team wants an agent to refresh broken links once a week. It may open a draft, not merge. An earlier prototype opened nearly identical patches on successive runs: the “improvement” was just two URL spellings flipping back and forth.
+
+**Decision.** Treat the loop as an auditable job with a clear terminal state. Identify work by source revision and task ID; normalize URLs before comparing candidate patches. Independent checks must confirm that links resolve and only the intended links changed. Require a distinct improvement before another iteration, cap at three candidates or ten minutes, and stop for a human after inconclusive checks.
+
+```mermaid
+flowchart LR
+  A["Start with task ID and source revision"] --> B["Propose one patch"]
+  B --> C["External checks compare baseline and candidate"]
+  C -->|distinct improvement| D["Open one review draft"]
+  C -->|duplicate or inconclusive| E["Stop and record why"]
+  C -->|failed and budget remains| B
+```
+
+**Reject:** an editor grading its own prose, or rerunning until its score improves. HTTP 200 can be a soft 404, and sandbox network failures can look like broken production links. Verify against an independently specified fixture and classify “could not verify” separately from “broken.” Prefer a draft that exposes uncertainty to a confident automated merge.
+
+**Debug the incident.** Look for repeated normalized patch fingerprints and compare the source revision used by each run. A repeated patch on the same revision is a stop signal. A patch produced against an older revision needs a refresh and recheck, not a force update. Observe time per candidate, repeated candidates, and reviewer reject reasons.
+
+**15-minute drill.** Feed the controller candidates A, B, A and a mock verifier that gives neither candidate a real improvement. Expect at most three proposals, zero drafts, and an explicit duplicate or budget terminal reason. Feed a distinct eligible patch instead: expect one draft, even if the trigger is delivered twice. **Senior follow-up:** explain how you would avoid two workers opening drafts at once: enforce a unique task key in durable state and reconcile draft creation if the provider call times out.
 
 ## A loop is not a cronjob
 

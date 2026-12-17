@@ -7,71 +7,99 @@ tags: [llm, evaluation, system-design, rag]
 description: "How to know whether an AI system is actually working: evaluation signals, failure checks, and metrics beyond a good demo."
 ---
 
-Someone asked me how I know my RAG system is actually working. My honest answer was: vibes. I had tried a few questions by hand, and the answers looked right.
+An answer can be fluent and still fail in several places. I want an evaluation that tells me where to look next, not just whether the demo felt right.
 
-That is not evidence. So I spent a week learning evaluation.
+An eval is a repeatable check on a fixed example. Here the example holds more than a question and answer: it also says which source passages should be found and when the agent should decline to answer.
 
-## Start with 20 golden questions, not a metric
+## Case: which release broke policy answers?
 
-My first mistake was reaching for metrics. Accuracy of what, against which questions? The metric is the easy part. The questions are the work.
+**Fictional release review.** An internal help assistant answers from a versioned handbook and must cite the policy behind each answer or abstain. The team is changing both chunking and its answer prompt. Operators report that one answer referenced a retired rule and another answered despite having no approved source. There is room for a small human-labeled release suite and a larger, slower replay job.
 
-A golden set is questions with the right answers, or at least the documents that should back each answer. Twenty is enough to start. I pulled mine from real logs, plus edge cases like questions with no answer in the documents. Those matter most: hallucinating confidently instead of saying "I don't know" is worse than simply being wrong.
+I would version the fixtures alongside the corpus snapshot. A row records the question, caller scope, expected behavior, gold evidence IDs with revision, required facts, and unacceptable claims. Separate tuning cases from held-out cases; a solved bug can join a regression suite, but not magically become fresh evidence of generalization.
 
-Writing the set forced a decision I had never written down: what does "good" mean for each question?
-
-## Run it on every change, not once before shipping
-
-I had this backwards. I treated evaluation like a final exam. It is a smoke alarm — it has to keep running, because the system keeps changing. New documents, new prompts, a new model version.
-
-So it is a loop. Collect real traffic, failures included. Label a small slice by hand. Measure on every change, and fail the change if the numbers drop — if a prompt tweak drops faithfulness by five points, it does not ship. Review failures by hand and sort them into types: retrieval misses, grounding failures, bad questions, stale documents.
-
-Then grow the golden set from the failures. Every real failure becomes a test case, so it can never come back silently. The eval set is a memory of every mistake the system has made.
-
-## Two scores matter most
-
-For retrieval, recall@k comes first: is the right document in the top k results? If it is never retrieved, nothing downstream can save the answer.
-
-For the answer, I watch faithfulness: break it into claims and check each against the sources. A claim with no support is a hallucination, even if it sounds right. Especially if it sounds right. Relevance matters too — a faithful answer can still quote an accurate paragraph that has nothing to do with the question. Exact match and ROUGE are only a smoke test; they punish good paraphrases and reward copying.
-
-An LLM judge — a strong model grading answers against the sources and a rubric — felt circular at first. It can share the system's blind spots, and it likes long, fluent answers even when they are wrong. But human grading is slow and expensive, and I cannot rerun it on every prompt change. The judge runs the whole set in minutes, so I actually run it.
-
-Two safeguards keep it honest: a rubric with examples of each score, and calibration — grade a small sample by hand first, and if the judge disagrees with people a lot, fix the rubric, not the system. Humans still get the last word: ten answers, two reviewers, three words — correct, grounded, helpful.
-
-## Five numbers, and a fifteen-minute harness
-
-In production I would watch five things: faithfulness rate, recall@k, answered versus declined, user feedback rate, and latency and cost per query. A system that never says "I don't know" is lying some of the time. And the signal is one number moving while the others stay still. Faithfulness drops but recall is fine? The generator is the problem, not retrieval.
-
-What I built this week was smaller: ten questions and a scorer that checks for the key facts.
-
-```python
-EVAL_SET = [
-    {"question": "How do I reset the QA inspection flow?",
-     "expected_doc": "doc_qa_reset",
-     "must_mention": ["reset", "inspection"]},
-    {"question": "What is the tolerance for the alignment step?",
-     "expected_doc": "doc_alignment_spec",
-     "must_mention": ["0.05", "mm"]},
-    # ... 8 more, including one with no answer in the docs.
-]
-
-def score_answer(answer, must_mention):
-    found = [f for f in must_mention if f.lower() in answer.lower()]
-    return len(found) / len(must_mention)
-
-def run_eval(answer_fn):
-    scores = []
-    for case in EVAL_SET:
-        score = score_answer(answer_fn(case["question"]),
-                             case["must_mention"])
-        scores.append(score)
-        if score < 1.0:
-            print(f"weak: {case['question']!r} -> {score:.2f}")
-    print(f"pass rate: {sum(s == 1.0 for s in scores)}/{len(scores)}")
-    print(f"mean score: {sum(scores) / len(scores):.2f}")
+```mermaid
+flowchart TD
+    T["Labeled case and corpus snapshot"] --> E{"Gold evidence present in supplied context?"}
+    E -->|no, answerable| R["Retrieval or context assembly failure"]
+    E -->|no, unanswerable| A["Grade abstention"]
+    E -->|yes| C{"Claims supported and citations correct?"}
+    C -->|no| G["Generation or citation failure"]
+    C -->|yes| P["Check required facts, latency and scope"]
 ```
 
-It is a stand-in, not a real judge. But once the harness exists, swapping in a better scorer is easy. My rule: run it before and after every change, and do not ship a change that makes it worse.
+## Compare the change you actually made
 
-## What I took away
+1. **Retriever-only test:** freeze generator off, run both retrieval configurations over the same cases, and compare candidate and final-context Recall@k on answerable rows. Track policy violations independently.
+2. **Oracle-context generator test:** feed each generator identical authorized gold context, or empty context for abstention cases. A failure now points to generation, policy, or evaluator labeling rather than search.
+3. **End-to-end replay:** score the pair that would actually ship. Check citation entailment, answer correctness, unsupported claims, abstention, cost, and latency; report denominators and important slices, not just one aggregate.
 
-No change ships if the eval gets worse. Every failure we find becomes a test case. Vibes are not a metric.
+I wouldn't use keyword matching as the grader for grounding. A fabricated sentence can mention the gold words verbatim. Start with deterministic evidence/version/format checks and manual review of a small sample. If adding a model judge, calibrate it against human-labeled examples, especially contradictory citations and confident wrong answers; rate disagreement rather than granting judges final say on hard assertions. Review input snippets with the same access and retention controls as the source.
+
+## A compact fixture and grading contract
+
+```json
+[
+  {"case":"q1","answerable":true,"gold":["P7:v3"],"fact":"14 days"},
+  {"case":"q2","answerable":false,"gold":[],"fact":null},
+  {"case":"q3","answerable":true,"gold":["P9:v2","P4:v1"],"fact":"manager approval and receipt"}
+]
+```
+
+Use these observed outputs:
+
+| Case | Evidence supplied | Answer | Grade |
+| --- | --- | --- | --- |
+| q1 | P7:v3 | 30 days, citing P7:v3 | Retrieval hit; incorrect fact and unsupported citation. |
+| q2 | none | “I couldn't verify this policy.” | Correct abstention; not in retrieval recall denominator. |
+| q3 | P9:v2 only | “Manager approval is enough.” | Partial retrieval, incomplete and misleading answer. |
+
+**Exercise:** implement a report returning `macro_recall`, `all_gold_coverage`, `abstention_accuracy`, and a case-level failure reason. On this fixture the first three are `0.75`, `0.5`, and `1.0`. For gold-bearing rows compute recall as intersection size divided by number of gold items and average over rows; define “no eligible rows” explicitly as unavailable, not perfect. Then rerun q3 with both gold documents: if the identical bad answer persists, show a generation failure even though retrieval now succeeds.
+
+
+### Reference implementation: grade the small fixture offline
+
+The checker below expects deduplicated evidence IDs in `supplied`, a human or separately validated semantic label in `supported`, and an explicit `abstained` flag. It does not infer factual support from text overlap. Keep the grader's missing-field behavior explicit: a fixture without a required key fails rather than being silently omitted.
+
+```python
+def run_eval(rows):
+    def mean(values):
+        return sum(values) / len(values) if values else None
+
+    recalls, complete, abstentions = [], [], []
+    labels = {}
+    for row in rows:
+        gold = set(row["gold"])
+        supplied = set(row["supplied"])
+        if not row["answerable"]:
+            ok = row["abstained"]
+            abstentions.append(ok)
+            reason = "correct_abstention" if ok else "answered_without_evidence"
+        else:
+            if not gold:
+                raise ValueError(f"No gold evidence for {row['case']}")
+            coverage = len(gold & supplied) / len(gold)
+            recalls.append(coverage)
+            complete.append(coverage == 1.0)
+            if coverage < 1.0:
+                reason = "retrieval_or_assembly_gap"
+            elif row["abstained"]:
+                reason = "unnecessary_abstention"
+            elif not row["supported"]:
+                reason = "generation_or_citation_failure"
+            else:
+                reason = "pass"
+        labels[row["case"]] = reason
+
+    return {
+        "macro_recall": mean(recalls),
+        "all_gold_coverage": mean(complete),
+        "abstention_accuracy": mean(abstentions),
+        "labels": labels,
+    }
+```
+
+This is diagnostic prioritization, not an excuse to ignore a second failure: q3 also generated an unsafe claim when evidence was incomplete. Re-run against oracle context to isolate generation. In a release harness, track authorization and critical unsupported claims as separate blocking flags regardless of the first diagnostic label.
+
+**Release decision:** fail any known authorization or forbidden-claim regression in the critical fixture set. Set a measured tolerance for less critical slice changes, review paired wins/losses, and check p95 and error rate before canarying. If stale revisions appear, compare source freshness and trace the exact index generation before blaming the prompt.
+
+[Reference: Google Cloud's prompt-iteration guidance treats evaluation as part of iterative changes.](https://docs.cloud.google.com/gemini/platform/models/prompts/prompt-iteration)

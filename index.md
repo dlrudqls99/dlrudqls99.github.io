@@ -1,49 +1,45 @@
 ---
 layout: default
 title: Home
+description: Engineering study notes and worked cases on RAG, AI agents, and production software.
 ---
 
-<div class="home edition">
-  {% assign lead = site.posts.first %}
-  {% if lead %}
-  {% assign lead_cat = lead.categories | first %}
-  <div class="front-page">
-    <article class="lead-story">
-      <div class="story-meta">{% if lead_cat %}<a href="{{ '/categories/' | relative_url }}#{{ lead_cat | slugify }}">{% include cat-label.html cat=lead_cat %}</a> · {% endif %}<time datetime="{{ lead.date | date_to_xmlschema }}">{{ lead.date | date: "%b %-d, %Y" }}</time></div>
-      <h1><a href="{{ lead.url | relative_url }}">{{ lead.title | escape }}</a></h1>
-      <p>{{ lead.description | default: lead.excerpt | strip_html | normalize_whitespace | truncatewords: 40 | escape }}</p>
-    </article>
-    <div class="side-stories">
-      {% for p in site.posts offset: 1 limit: 2 %}
-      <article>
-        <time class="story-meta" datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%b %-d, %Y" }}</time>
-        <h2><a href="{{ p.url | relative_url }}">{{ p.title | escape }}</a></h2>
-      </article>
-      {% endfor %}
-    </div>
-  </div>
-  {% else %}
-  <h1>{{ site.title | escape }}</h1>
-  {% endif %}
+<div class="page study-guide study-home">
+  <header class="study-intro">
+    <h1>Engineering Study Notes</h1>
+    <p>Practical notes on RAG, AI agents, and the software that keeps them running.</p>
+    <nav class="study-paths" aria-label="Start studying">
+      <a class="study-start" href="{% post_url 2026-12-17-rag-pipeline-over-legacy-json %}">Start with the RAG pipeline →</a>
+      <a class="study-start" href="{{ '/study/cases/' | relative_url }}">Practice a worked case →</a>
+    </nav>
+  </header>
 
-  <section>
-    <div class="row-head"><h2>More notes</h2><a href="{{ '/posts/' | relative_url }}">All notes →</a></div>
+  <section class="study-track" aria-labelledby="home-topics">
+    <div class="study-home-heading">
+      <h2 id="home-topics">Study by topic</h2>
+      <a href="{{ '/study/' | relative_url }}">Study guide →</a>
+    </div>
+    <nav class="chips" aria-label="Study topics">
+      {% for track in site.data.study_tracks %}
+      <a class="chip" href="{{ '/study/' | relative_url }}#{{ track.id }}">{{ track.title | escape }}</a>
+      {% endfor %}
+    </nav>
+  </section>
+
+  {% if site.posts.size > 0 %}
+  <section class="study-track" aria-labelledby="home-recent">
+    <div class="study-home-heading">
+      <h2 id="home-recent">Recent notes</h2>
+      <a href="{{ '/posts/' | relative_url }}">All notes →</a>
+    </div>
     <ul class="note-list">
-      {% for p in site.posts offset: 3 limit: 3 %}
+      {% for post in site.posts limit: 3 %}
       <li>
-        <a href="{{ p.url | relative_url }}">{{ p.title | escape }}</a>
-        <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%b %-d, %Y" }}</time>
+        <a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a>
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %-d, %Y" }}</time>
       </li>
       {% endfor %}
     </ul>
   </section>
-
-  <section>
-    <div class="row-head"><h2>Topics</h2></div>
-    <div class="chips">
-      {% assign cats = site.categories | sort %}
-      {% for c in cats %}<a class="chip" href="{{ '/categories/' | relative_url }}#{{ c[0] | slugify }}">{% assign cname = c[0] %}{% include cat-label.html cat=cname %} <span class="count">{{ c[1].size }}</span></a>{% endfor %}
-    </div>
-  </section>
-  <p class="editor-pick">Pinned · <a href="{% post_url 2026-11-22-how-do-you-know-your-ai-system-is-working %}">How Do You Know Your AI System Is Working?</a></p>
+  {% endif %}
 </div>

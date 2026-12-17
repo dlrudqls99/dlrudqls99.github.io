@@ -7,6 +7,14 @@ tags: [solution-design, discovery, fde, system-design]
 description: "Solution design from a customer brief: starting with the workflow and constraints before choosing models, tools, or architecture."
 ---
 
+An acceptance test is a real situation the customer can use to decide whether the workflow is ready. For a report assistant, ‘an incomplete draft cannot be submitted’ is something an engineer can actually try.
+
+## Practice this
+
+**Say it in 60 seconds.** I start with who does the task today, where it fails, and who owns the result after launch. Then I pick one measurable outcome and a guardrail so the proposed workflow can be accepted or rejected without debating which model sounds better.
+
+**Try it without the notes.** For a defect-report assistant, define one success measure, one guardrail, and an acceptance test owned by an engineer. A draft missing a required field must not be submitted even if it would improve throughput.
+
 I used to start every design problem the same way: someone gives me a brief, I start drawing boxes. Database here, API there, maybe a vector store if it sounds like RAG.
 
 It felt productive. It was backwards. A brief is a sentence someone wrote in a hurry, about a problem they feel more than they can describe. If I jump straight to architecture, I solve the sentence, not the problem — and the sentence is usually wrong in at least one important way.
@@ -28,6 +36,14 @@ Third: the constraints. Where does the data live, and can it leave that place? W
 Fourth: who decides, and what happens after I leave? Who owns it, maintains the eval set, gets paged when it breaks? A system that only works while I am in the room is not a delivered system, no matter how clean the diagram looks.
 
 ## The answers do most of the designing
+
+```mermaid
+flowchart LR
+  A["Who does the work today?"] --> B["What should improve?"]
+  B --> C["What must never happen?"]
+  C --> D["Who owns the outcome?"]
+  D --> E["Smallest testable workflow"]
+```
 
 Only after those questions do I draw boxes, and the drawing gets easier. Data cannot leave the network? On-prem or VPC. Answers need citations? Retrieval is not optional. Pain is volume — hundreds of near-identical questions? Caching and a small model might beat a big model with a fancy pipeline. Pain is accuracy on rare, high-stakes questions? Spend the effort on evaluation and human review instead.
 
@@ -57,6 +73,25 @@ def report(answers):
 ```
 
 Run it with everything "unknown" and it says the honest thing: do not design yet. Fill in a few answers — docs cannot leave the network, a wrong answer is a compliance problem — and the architecture narrows itself.
+
+## Worked case: draft a field report without taking over submission
+
+**Scenario.** A service team wants technicians to dictate a fault report. Asset lookup is read-only and sometimes unavailable; a missing location blocks submission; engineers must approve every report. The rollout begins at one site. The example is fictional.
+
+**First release.** Accept free text, extract candidate fields, show what is missing, and allow the technician to finish manually. Validate required fields and their provenance outside the model. Keep lookup advisory. Submit only the exact revision a person approved. This improves the current workflow without granting authority to the agent or waiting for a full backend replacement.
+
+| Case | Expected acceptance result |
+| --- | --- |
+| Technician supplies fault and location; lookup is available. | Draft shows the source of the matched asset and remains editable. |
+| Lookup times out after useful fields were extracted. | The fields survive, lookup is visibly pending or unavailable, and the technician can correct the asset manually. |
+| Technician edits the draft after review. | Approval is invalid for the new revision. The reviewer sees what changed. |
+| Submission returns a timeout after the service might have committed. | Keep the same submission key and reconcile with the external system; don't generate a new key and send a duplicate. |
+
+**Prove the tradeoff.** Compare median active time to a reviewable draft and the rate of reviewer corrections against the old workflow. Track incomplete submissions and unapproved submissions as guardrails. Don't infer a win from shorter time when people spend longer fixing drafts. Ask who monitors fallback volume and who can disable the automated draft path at the pilot site.
+
+**Build it locally:** [Download the approval and retry lab]({{ '/assets/labs/approval_workflow_lab.py' | relative_url }}). Run its tests, then add a durable command table. In production, authorize the reviewer and atomically persist the approved payload plus its operation key; a stale read of approval must not race with edits. The receiver in this lab simulates idempotency; without that contract, use reconciliation instead of blind retry.
+
+**Senior drill.** Write a one-page rollout decision. Include the status words users see, a stop condition, the owner for rollback, and which question you will not answer until you measure the existing workflow. Defend why you did *not* automate submission first.
 
 ## What I took away
 

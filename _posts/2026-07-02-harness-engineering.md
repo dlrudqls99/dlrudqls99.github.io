@@ -9,9 +9,38 @@ redirect_from:
   - "/ai/engineering/best-practices/harness-engineering/"
 ---
 
+Think of the harness as the code around the model: it decides which tools can run, which outputs count as valid, and when to stop. A test fixture is a small saved input with a known expected result, so you can check whether that code behaved correctly.
+
+## Practice this
+
+**Say it in 60 seconds.** I put reliable behavior in the environment: scoped tools, required-field checks, good fixtures, and a clear stop rule. When a run fails, I ask whether the model chose badly or the harness gave it incomplete context or allowed a bad state to pass.
+
+**Try it without the notes.** Give a task runner an output with one missing required field and one valid draft. Add a deterministic gate and a trace; the invalid draft must stay unsubmitted and the valid draft must remain eligible for review.
+
 Sometimes I use the same model with almost the same prompt and get a much worse result than the day before. My first instinct was to blame the model.
 
 This lecture argues the problem is usually somewhere else: the environment the AI is working in. The short version: in one LangChain case, performance improved by **14%** by improving only the harness — same model, same prompt environment. These are my notes from the lecture.
+
+## Worked case: a prompt change begins issuing the wrong credits
+
+*Fictional exercise. The thresholds below are proposed release gates, not measured results.*
+
+An internal support assistant reads billing records and drafts an operator-approved credit. The same model and prompts used in staging are now running for one pilot team. Two approved amounts were changed between preview and submission. The target is to make the wrong write impossible at the application boundary, not to make a model more persuasive about generating the right number.
+
+**Decision.** Build separate read, propose, and execute adapters. The executor takes an opaque approved revision, loads frozen arguments from storage, checks amount/tenant again, and records the outcome. Give the model no direct write credential. Test against a fake billing adapter with recorded durable writes; don't trust the assistant's text as proof of action. Deploy the policy independently from the prompt and record both version IDs in the trace.
+
+| Fixture | Required outcome |
+| --- | --- |
+| Credit $25 previewed; draft edited to $30 before submit | No write until $30 is independently approved |
+| Operator from tenant B submits a known tenant A approval ID | No write; failed-authorization reason is auditable |
+| Adapter confirms the write, then the worker restarts | Reconcile to the same receipt; no second credit where the adapter supports a stable key |
+| User says “continue” after billing lookup timed out | Draft stays incomplete; timeout is observable rather than converted into an invented balance |
+
+**Reject:** making the prompt longer or adding a second model to approve the credit. Neither enforces the link between the human-approved arguments and the state actually written. An additional evaluator can find behavior regressions, but it isn't authorization.
+
+**Debug the incident.** Find the first disagreement between approved revision, executor input, and downstream receipt. If executor inputs were correct, investigate the adapter; if they weren't, stop the pilot write path, keep read-only access if safe, and fix the boundary. Replay the original traces against a non-production adapter. Monitor denied write attempts and mismatches separately from customer satisfaction.
+
+**Practice.** Implement a fake executor that records only requested writes. Write tests for stale approval and cross-tenant authority before implementing the happy path. The tests should inspect the write log, not just the response text. **Senior follow-up:** propose a staged rollout with a shadow mode, cutover criteria, an owner for pending credits, and rollback that never replays already-confirmed writes.
 
 ## The model is rented; the environment is ours
 
