@@ -1,0 +1,58 @@
+---
+layout: default
+title: Weekly FDE Practice
+description: Weekly hands-on FDE practice briefs, observed results, and verified code artifacts.
+permalink: /study/practice/
+---
+<div class="page study-guide">
+  <header class="study-intro">
+    <p class="story-meta"><a href="{{ '/study/' | relative_url }}">Study Guide</a> / Weekly Practice</p>
+    <h1>Weekly FDE Practice</h1>
+    <p>One problem and one record each week. Plan on Tuesday, implement on Thursday, and review on Sunday. These entries are separate from the concept notes and worked cases.</p>
+  </header>
+
+  {% assign weeks = site.data.weekly_practice | reverse %}
+  {% for week in weeks %}
+  <section class="study-track" aria-labelledby="{{ week.id }}">
+    <p class="story-meta">
+      {% case week.status %}
+      {% when 'completed' %}Completed
+      {% when 'in_progress' %}In progress
+      {% else %}Planned preview
+      {% endcase %}
+    </p>
+    <h2 id="{{ week.id }}" lang="ko">{{ week.title | escape }}</h2>
+    <p>{{ week.premise | escape }}</p>
+    <ol>
+      {% for session in week.sessions %}
+      <li><strong>{{ session.day | escape }}</strong><span>{{ session.focus | escape }}{% if session.result %}<br>Recorded: {{ session.result | escape }}{% endif %}</span></li>
+      {% endfor %}
+    </ol>
+    {% if week.concepts.size > 0 %}
+    <h3>Related concept notes</h3>
+    <ul>
+      {% for concept in week.concepts %}
+      {% assign path = concept | prepend: '_posts/' | append: '.md' %}
+      {% assign post = site.posts | where: 'path', path | first %}
+      {% if post %}<li><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></li>{% endif %}
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if week.artifacts.size > 0 %}
+    <h3>Code records</h3>
+    <ul>
+      {% for artifact in week.artifacts %}
+      <li><a href="https://github.com/{{ site.github_username }}/{{ artifact.repo | url_encode }}/commit/{{ artifact.sha | url_encode }}">{{ artifact.label | escape }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No code records yet. Commit links are added only after the code exists.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  {% assign completed = site.data.weekly_practice | where: 'status', 'completed' %}
+  {% if completed.size == 0 %}
+  <p class="muted">No weeks completed yet.</p>
+  {% endif %}
+</div>

@@ -1,0 +1,18 @@
+# One entry per week. Add observations to the same session slots after each run.
+# Use planned, in_progress, or completed; set completed after recording the review.
+# Keep artifacts empty until a real commit exists. Link to that exact commit.
+- id: w01
+  title: "[FDE 실습 W01] 병원 FAQ가 두 번 들어왔다"
+  status: planned
+  premise: "A fictional hospital FAQ export delivers the same item twice. Design a predictable ingestion outcome using synthetic data only."
+  sessions:
+    - day: Tuesday
+      focus: "Design: State the expected behavior and draw the ingestion flow from input to published search."
+    - day: Thursday
+      focus: "Implement: Write the smallest runnable slice and tests for repeated input and a later update."
+    - day: Sunday
+      focus: "Review: Run the tests, explain the design aloud, and write down one thing to try next."
+  concepts:
+    - 2026-12-17-rag-pipeline-over-legacy-json
+    - 2026-12-07-concurrency-process-thread-lock-deadlock
+  artifacts: []
