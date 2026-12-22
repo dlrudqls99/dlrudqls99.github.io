@@ -2,6 +2,8 @@
 layout: default
 title: "All notes"
 permalink: /posts/
+redirect_from:
+  - /study/
 ---
 
 <div class="page">
