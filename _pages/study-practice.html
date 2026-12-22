@@ -25,7 +25,21 @@ permalink: /study/practice/
     <p>{{ week.premise | escape }}</p>
     <ol>
       {% for session in week.sessions %}
-      <li><strong>{{ session.day | escape }}</strong><span>{{ session.focus | escape }}{% if session.result %}<br>Recorded: {{ session.result | escape }}{% endif %}</span></li>
+      <li><strong>{{ session.day | escape }}</strong><span>{{ session.focus | escape }}{% if session.result %}<br>Recorded: {{ session.result | escape }}{% endif %}</span>
+        {% if session.answer %}
+        <details open>
+          <summary>My answer &amp; review</summary>
+          <h4>My initial reasoning</h4>
+          <ul>{% for point in session.answer %}<li>{{ point | escape }}</li>{% endfor %}</ul>
+          <h4>Corrections and feedback</h4>
+          <ul>{% for point in session.review %}<li>{{ point | escape }}</li>{% endfor %}</ul>
+          <h4>Better design</h4>
+          <ul>{% for point in session.better_design %}<li>{{ point | escape }}</li>{% endfor %}</ul>
+          {% if session.source_url %}<p>Reading: <a href="{{ session.source_url | escape }}">{{ session.source_label | escape }}</a></p>{% endif %}
+          {% if session.next_step %}<p><strong>Next:</strong> {{ session.next_step | escape }}</p>{% endif %}
+        </details>
+        {% endif %}
+      </li>
       {% endfor %}
     </ol>
     {% if week.concepts.size > 0 %}
