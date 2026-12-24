@@ -11,7 +11,7 @@ redirect_from:
   - /study/practice/
 ---
 
-**Status:** In progress. Tuesday's design exercise is complete; implementation and interview review are pending.
+**Status:** In progress. Tuesday's design and Thursday's Python implementation are complete; Sunday's interview review is pending.
 
 A fictional hospital FAQ export delivers the same item twice after an ingestion request times out. Design a predictable outcome using synthetic data only.
 
@@ -41,7 +41,37 @@ Read the [AWS Builders' Library article on idempotent APIs](https://aws.amazon.c
 
 ## Thursday, December 24 — Implementation
 
-**Pending.** Write a small Python ingestion function. Test an identical retry and a later update or a distinct document. Add implementation notes and a real commit link only after running the exercise.
+I implemented `ingest(faq_id, text, request_id)` in Python and ran the exercise locally.
+
+### Implementation
+
+- `seen` (set): tracks request IDs that have already been processed. If the same ID arrives again, return before making another change.
+- `faqs` (dictionary): stores the current FAQ text by document ID.
+- `index_updates` (list): records each accepted update to the simulated search index.
+
+This separates the identity of a request from the identity of a document. A legitimate edit can use the same FAQ ID with a new request ID.
+
+### Test results
+
+I ran:
+
+```bash
+python3 fde-study/w01/faq.py
+```
+
+The original request and its retry produced only one index update. A new request for the same FAQ changed its text to `Open at 10` and produced a second index update. The script printed `All tests passed!`
+
+I learned that Python's `assert` raises `AssertionError` when its condition is false. This helped me see why a set works for membership checks, a dictionary for looking up the current state, and a list for recording updates.
+
+### What is still missing in production?
+
+The exercise uses in-memory collections and a simulated index. It confirms the sequential retry and update cases, not production reliability.
+
+- Persist request records so a process restart does not erase the deduplication history.
+- Reject reuse of a request ID with different input instead of silently treating it as the original request.
+- Handle concurrent requests and partial failures: a check followed by a write is not atomic. A database uniqueness constraint and transaction can protect the canonical write; a reliable outbox/retry mechanism and stable document ID can help synchronize the external index.
+
+These cases have not been implemented or tested yet. They are useful follow-ups for Sunday's interview practice.
 
 ## Sunday, December 27 — Interview review
 
@@ -52,4 +82,3 @@ Read the [AWS Builders' Library article on idempotent APIs](https://aws.amazon.c
 - [Designing a RAG pipeline over a legacy JSON store]({% post_url 2026-12-17-rag-pipeline-over-legacy-json %})
 - [Concurrency, processes, threads, locks, and deadlocks]({% post_url 2026-12-07-concurrency-process-thread-lock-deadlock %})
 
-No implementation or test results have been recorded yet.
