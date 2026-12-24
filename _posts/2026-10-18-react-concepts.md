@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "My Notes on \"Every React Concept Explained in 12 Minutes\""
 date: 2026-10-18

@@ -291,7 +291,7 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 
 .note-head h1, .page h1, .home h1 { font-size: 30px; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 700; }
 .note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--fg-faint); min-height: 27px; }
-.note-meta .growth-badge { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 500; }
+.note-meta .lab-stage-badge { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 500; }
 .views-slot { display: inline-flex; align-items: center; gap: 8px; visibility: hidden; }
 .views-slot.on { visibility: visible; }
 .note-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
@@ -504,15 +504,15 @@ pre .copy:hover { color: var(--fg); }
   .note-list .muted { display: none; }
 }
 
-/* Growth (note maturity) + Garden dashboard */
-.growth-badge {
+/* Experiment status */
+.lab-stage-badge {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 11px; font-weight: 600; color: var(--fg-muted);
   background: var(--bg-code); border: 1px solid var(--border);
   border-radius: 999px; padding: 1px 8px; white-space: nowrap;
 }
-.growth-emoji { font-size: 11px; margin-left: 6px; }
-.garden-stats {
+.lab-stage-icon { font-size: 11px; margin-left: 6px; }
+.lab-stats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   gap: 10px; margin: 18px 0 6px;
 }
@@ -523,14 +523,14 @@ pre .copy:hover { color: var(--fg); }
 }
 .gstat-num { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
 .gstat-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-faint); }
-.garden h2 { margin-top: 30px; }
+.lab-status h2 { margin-top: 30px; }
 .stage-bar {
   display: flex; height: 10px; border-radius: 999px; overflow: hidden;
   background: var(--bg-hover); margin: 12px 0 8px;
 }
-.stage-bar .seg-seed { background: var(--green); }
-.stage-bar .seg-grow { background: var(--accent-2); }
-.stage-bar .seg-ever { background: var(--accent); }
+.stage-bar .seg-hypothesis { background: var(--green); }
+.stage-bar .seg-experiment { background: var(--accent-2); }
+.stage-bar .seg-validated { background: var(--accent); }
 .stage-legend {
   display: flex; flex-wrap: wrap; gap: 6px 16px;
   list-style: none; margin: 0; padding: 0;

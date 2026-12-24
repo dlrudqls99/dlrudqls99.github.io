@@ -1,0 +1,17 @@
+{%- comment -%}
+  Status records evidence, not time, word count, or views.
+  A validated experiment may disprove a hypothesis; it is not a production guarantee.
+{%- endcomment -%}
+{%- assign stage = include.post.lab_stage | default: 'hypothesis' -%}
+{%- if stage == 'experiment' -%}
+  {%- assign icon = '🧪' -%}{%- assign label = 'Experiment' -%}
+{%- elsif stage == 'validated' -%}
+  {%- assign icon = '✓' -%}{%- assign label = 'Validated' -%}
+{%- else -%}
+  {%- assign stage = 'hypothesis' -%}{%- assign icon = '◇' -%}{%- assign label = 'Hypothesis' -%}
+{%- endif -%}
+{%- if include.raw -%}{{ stage }}{%- elsif include.compact -%}
+<span class="lab-stage-icon" title="{{ label }}" aria-label="{{ label }}">{{ icon }}</span>
+{%- else -%}
+<span class="lab-stage-badge lab-stage-{{ stage }}">{{ icon }} {{ label }}</span>
+{%- endif -%}

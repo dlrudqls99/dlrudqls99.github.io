@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "When the Agent Server Just Freezes"
 date: 2026-12-12

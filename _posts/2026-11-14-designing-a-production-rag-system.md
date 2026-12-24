@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Designing a Production RAG System"
 date: 2026-11-14

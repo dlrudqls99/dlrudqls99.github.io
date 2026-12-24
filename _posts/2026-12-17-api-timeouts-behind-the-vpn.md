@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "When the API Times Out Only Behind the VPN"
 date: 2026-12-17

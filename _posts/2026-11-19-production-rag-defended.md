@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "A Production RAG System, Defended: Decisions and Tradeoffs"
 date: 2026-11-19

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Designing a RAG Pipeline Over a Legacy JSON Store"
 date: 2026-12-17

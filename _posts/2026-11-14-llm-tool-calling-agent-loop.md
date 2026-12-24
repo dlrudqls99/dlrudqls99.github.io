@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "How LLM Tool Calling Works: Building a Simple Agent Loop"
 date: 2026-11-14
