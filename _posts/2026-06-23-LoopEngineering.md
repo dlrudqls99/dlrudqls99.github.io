@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Understanding Loop Engineering in AI"
 date: 2026-06-23

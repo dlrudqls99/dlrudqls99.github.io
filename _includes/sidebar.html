@@ -4,26 +4,26 @@
 
 <button class="sb-search" type="button" data-search-open>
   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-  <span>Search notes</span>
+  <span>Search experiments</span>
   <kbd>Ctrl K</kbd>
 </button>
 
 <nav class="sb-nav" aria-label="Site">
   <a class="sb-link{% if page.url == '/' %} active{% endif %}" href="{{ '/' | relative_url }}">Home</a>
-  <a class="sb-link{% if page.url == '/posts/' %} active{% endif %}" href="{{ '/posts/' | relative_url }}">All notes <span class="count">{{ site.posts.size }}</span></a>
-  <a class="sb-link{% if page.url == '/saved/' %} active{% endif %}" href="{{ '/saved/' | relative_url }}">Saved notes</a>
+  <a class="sb-link{% if page.url == '/posts/' %} active{% endif %}" href="{{ '/posts/' | relative_url }}">Experiments <span class="count">{{ site.posts.size }}</span></a>
+  <a class="sb-link{% if page.url == '/saved/' %} active{% endif %}" href="{{ '/saved/' | relative_url }}">Saved</a>
   <a class="sb-link{% if page.url == '/tags/' %} active{% endif %}" href="{{ '/tags/' | relative_url }}">Tags <span class="count">{{ site.tags.size }}</span></a>
-  <a class="sb-link{% if page.url == '/garden/' %} active{% endif %}" href="{{ '/garden/' | relative_url }}">Garden <span class="count">🌱</span></a>
+  <a class="sb-link{% if page.url == '/lab/' %} active{% endif %}" href="{{ '/lab/' | relative_url }}">Lab status</a>
   <a class="sb-link{% if page.url == '/about/' %} active{% endif %}" href="{{ '/about/' | relative_url }}">About</a>
 
-  <p class="sb-section">Notes</p>
+  <p class="sb-section">Experiments</p>
   {% assign groups = site.posts | group_by_exp: "p", "p.categories | first | default: 'Misc'" | sort: "name" %}
   {% for grp in groups %}
   <details class="sb-group" data-group="{{ grp.name | escape }}" open>
     <summary><span class="chev" aria-hidden="true"></span><svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="folder-name">{% include cat-label.html cat=grp.name %}</span><span class="count">{{ grp.items.size }}</span></summary>
     <ul>
       {% for p in grp.items %}
-      <li><a class="sb-link{% if p.url == page.url %} active{% endif %}" href="{{ p.url | relative_url }}">{{ p.title }}{% include growth.html post=p compact=true %}</a></li>
+      <li><a class="sb-link{% if p.url == page.url %} active{% endif %}" href="{{ p.url | relative_url }}">{{ p.title }}{% include lab-stage.html post=p compact=true %}</a></li>
       {% endfor %}
     </ul>
   </details>

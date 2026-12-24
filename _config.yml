@@ -1,8 +1,8 @@
 # Site
-title: "Kyungbin's Notes"
+title: "Kyungbin's Lab"
 description: >-
-  A personal knowledge base on software engineering, AI agents, and the
-  practical details of shipping things.
+  Hands-on experiments in software engineering, AI systems, and reliability.
+  First approaches, implementation, test results, and lessons learned.
 author: "Kyungbin Lee"
 author_role: "Forward Deployed Engineer"
 author_image: /assets/images/profile-eyes.png
@@ -27,6 +27,7 @@ exclude:
   - README.md
   - node_modules
   - vendor
+  - assets/labs
 
 plugins:
   - jekyll-sitemap

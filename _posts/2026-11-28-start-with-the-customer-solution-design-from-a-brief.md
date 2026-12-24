@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Start With the Customer: Solution Design From a Brief"
 date: 2026-11-28

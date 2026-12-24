@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Harness Engineering: Building AI Working Environments That Deliver"
 date: 2026-07-02

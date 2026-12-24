@@ -5,7 +5,7 @@ date: 2026-12-22
 categories: [fde]
 tags: [fde, rag, system-design, reliability, idempotency]
 description: "A weekly FDE practice note on safe JSON ingestion, request retries, and duplicate writes."
-growth: seedling
+lab_stage: experiment
 permalink: /fde/w01-idempotent-faq-ingestion/
 redirect_from:
   - /study/practice/
@@ -77,8 +77,8 @@ These cases have not been implemented or tested yet. They are useful follow-ups 
 
 **Pending.** Run the tests, explain the design aloud, and record one improvement to try next.
 
-## Related notes
+## Future experiments
 
-- [Designing a RAG pipeline over a legacy JSON store]({% post_url 2026-12-17-rag-pipeline-over-legacy-json %})
-- [Concurrency, processes, threads, locks, and deadlocks]({% post_url 2026-12-07-concurrency-process-thread-lock-deadlock %})
+- RAG ingestion, retrieval, and document freshness.
+- Concurrent writes, persistent request records, and recovery after a partial failure.
 

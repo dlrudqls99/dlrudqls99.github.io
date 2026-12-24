@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Hash Tables in Practice: Collisions, Load Factor, and the LRU Cache"
 date: 2026-11-17

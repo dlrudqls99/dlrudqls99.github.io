@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Practical Python Patterns I Keep Reusing"
 date: 2026-11-14

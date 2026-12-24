@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "AI-Ready Codebase Design and Token Cost Optimization"
 date: 2026-07-02
