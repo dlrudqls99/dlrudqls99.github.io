@@ -214,6 +214,8 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .chev::before { content: '›'; font-size: 15px; line-height: 1; }
 .sb-group[open] > summary .chev { transform: rotate(90deg); }
 .sb-group ul { list-style: none; margin: 0 0 4px; padding: 0 0 0 14px; border-left: 1px solid var(--border); margin-left: 14px; }
+.sb-months { margin-left: 14px; border-left: 1px solid var(--border); }
+.sb-months .sb-group ul { margin-left: 8px; padding-left: 8px; }
 .sb-group li a { display: block; white-space: normal; line-height: 1.4; }
 
 .sb-foot {
@@ -539,9 +541,18 @@ pre .copy:hover { color: var(--fg); }
 .heatmap { display: flex; gap: 3px; overflow-x: auto; padding: 6px 0 4px; }
 .hm-col { display: flex; flex-direction: column; gap: 3px; }
 .hm-cell { width: 10px; height: 10px; border-radius: 2px; background: var(--bg-hover); flex: none; }
-.hm-cell.lvl1 { background: color-mix(in srgb, var(--accent) 40%, transparent); }
-.hm-cell.lvl2 { background: color-mix(in srgb, var(--accent) 70%, transparent); }
-.hm-cell.lvl3 { background: var(--accent); }
+.hm-cell.hm-design { background: var(--accent-2); }
+.hm-cell.hm-implementation { background: var(--accent); }
+.hm-cell.hm-review { background: var(--green); }
+.hm-cell.hm-mixed { background: linear-gradient(135deg, var(--accent-2) 0 33%, var(--accent) 33% 66%, var(--green) 66%); }
+.hm-cell[type="button"] { padding: 0; border: 0; cursor: pointer; }
+.hm-cell[type="button"]:focus-visible, .hm-cell.selected { outline: 2px solid var(--fg); outline-offset: 1px; }
+.hm-month { height: 15px; font: 10px var(--mono); color: var(--fg-faint); white-space: nowrap; width: 10px; }
+.lab-activity-summary { font: 12px var(--mono); color: var(--fg-muted); margin-top: 12px; }
+.lab-day-detail { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; }
+.lab-day-detail ul { padding-left: 18px; margin: 6px 0 0; }
+.lab-activity .heatmap { max-width: 100%; padding: 7px 3px 5px; }
+.lab-activity .heatmap-legend { flex-wrap: wrap; row-gap: 8px; }
 .hm-cell.hm-future { visibility: hidden; }
 .heatmap-legend {
   display: flex; align-items: center; gap: 4px;

@@ -31,6 +31,32 @@ redirect_from:
   </div>
   {% endif %}
 
+  <section class="lab-activity" aria-labelledby="activity-title">
+    <h2 id="activity-title">Lab Activity</h2>
+    <p class="muted">A calendar of completed study sessions. Click a colored day to see the experiment.</p>
+    <div class="lab-activity-summary" id="lab-activity-summary" aria-live="polite"></div>
+    <div class="heatmap" id="lab-heatmap" aria-label="52-week study activity calendar" tabindex="0"></div>
+    <div class="heatmap-legend">
+      <span class="hm-cell" aria-hidden="true"></span> No session
+      <span class="hm-cell hm-design" aria-hidden="true"></span> Design
+      <span class="hm-cell hm-implementation" aria-hidden="true"></span> Implementation
+      <span class="hm-cell hm-review" aria-hidden="true"></span> Review
+      <span class="hm-cell hm-mixed" aria-hidden="true"></span> Multiple
+    </div>
+    <div class="lab-day-detail" id="lab-day-detail" aria-live="polite"></div>
+    <noscript>Enable JavaScript to view the activity calendar.</noscript>
+  </section>
+
+  {% capture sessions %}{% assign first_session = true %}[
+  {% for p in site.posts %}{% for session in p.lab_sessions %}
+    {% unless first_session %},{% endunless %}
+    {"date":{{ session.date | jsonify }},"kind":{{ session.kind | jsonify }},"title":{{ p.title | jsonify }},"url":{{ p.url | relative_url | jsonify }}}
+    {% assign first_session = false %}
+  {% endfor %}{% endfor %}
+  ]{% endcapture %}
+  <script id="lab-sessions" type="application/json">{{ sessions | strip_newlines }}</script>
+  <script src="{{ '/assets/js/lab-activity.js' | relative_url }}?v=20261224" defer></script>
+
   {% assign stages = "hypothesis,experiment,validated" | split: "," %}
   {% for stage in stages %}
     {% case stage %}
