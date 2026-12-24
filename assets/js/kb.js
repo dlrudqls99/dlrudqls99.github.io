@@ -89,16 +89,16 @@
 
   // Remember the folders opened by the reader, while keeping the current note visible.
   var groups = document.querySelectorAll('.sb-group');
-  var opened = [];
-  try { opened = JSON.parse(localStorage.getItem('kb-open-folders') || '[]'); } catch (e) {}
-  if (!Array.isArray(opened)) opened = [];
+  var opened = null;
+  try { opened = JSON.parse(localStorage.getItem('lab-open-folders-v1') || 'null'); } catch (e) {}
+  if (!Array.isArray(opened)) opened = Array.from(groups).filter(function (g) { return g.hasAttribute('data-default-open'); }).map(function (g) { return g.dataset.group; });
   groups.forEach(function (group) {
     group.open = opened.indexOf(group.dataset.group) !== -1 || !!group.querySelector('.sb-link.active');
     group.querySelector('summary').addEventListener('click', function () {
       var name = group.dataset.group;
       opened = opened.filter(function (item) { return item !== name; });
       if (!group.open) opened.push(name);
-      try { localStorage.setItem('kb-open-folders', JSON.stringify(opened)); } catch (e) {}
+      try { localStorage.setItem('lab-open-folders-v1', JSON.stringify(opened)); } catch (e) {}
     });
   });
 

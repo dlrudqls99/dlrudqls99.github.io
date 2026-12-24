@@ -17,15 +17,23 @@
   <a class="sb-link{% if page.url == '/about/' %} active{% endif %}" href="{{ '/about/' | relative_url }}">About</a>
 
   <p class="sb-section">Experiments</p>
-  {% assign groups = site.posts | group_by_exp: "p", "p.categories | first | default: 'Misc'" | sort: "name" %}
-  {% for grp in groups %}
-  <details class="sb-group" data-group="{{ grp.name | escape }}" open>
-    <summary><span class="chev" aria-hidden="true"></span><svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="folder-name">{% include cat-label.html cat=grp.name %}</span><span class="count">{{ grp.items.size }}</span></summary>
-    <ul>
-      {% for p in grp.items %}
-      <li><a class="sb-link{% if p.url == page.url %} active{% endif %}" href="{{ p.url | relative_url }}">{{ p.title }}{% include lab-stage.html post=p compact=true %}</a></li>
+  {% assign years = site.posts | group_by_exp: "p", "p.date | date: '%Y'" | sort: "name" | reverse %}
+  {% for year in years %}
+  <details class="sb-group sb-year" data-group="year-{{ year.name }}" {% if forloop.first %}data-default-open open{% endif %}>
+    <summary><span class="chev" aria-hidden="true"></span><svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="folder-name">{{ year.name }}</span><span class="count">{{ year.items.size }}</span></summary>
+    <div class="sb-months">
+      {% assign months = year.items | group_by_exp: "p", "p.date | date: '%Y-%m'" | sort: "name" | reverse %}
+      {% for month in months %}
+      <details class="sb-group sb-month" data-group="month-{{ month.name }}" {% if forloop.first %}data-default-open open{% endif %}>
+        <summary><span class="chev" aria-hidden="true"></span><svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="folder-name">{{ month.items.first.date | date: "%B" }}</span><span class="count">{{ month.items.size }}</span></summary>
+        <ul>
+          {% for p in month.items %}
+          <li><a class="sb-link{% if p.url == page.url %} active{% endif %}" href="{{ p.url | relative_url }}">{{ p.title | escape }}{% include lab-stage.html post=p compact=true %}</a></li>
+          {% endfor %}
+        </ul>
+      </details>
       {% endfor %}
-    </ul>
+    </div>
   </details>
   {% endfor %}
 </nav>

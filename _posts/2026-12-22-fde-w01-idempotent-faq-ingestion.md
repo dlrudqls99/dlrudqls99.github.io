@@ -6,6 +6,11 @@ categories: [fde]
 tags: [fde, rag, system-design, reliability, idempotency]
 description: "A weekly FDE practice note on safe JSON ingestion, request retries, and duplicate writes."
 lab_stage: experiment
+lab_sessions:
+  - date: '2026-12-22'
+    kind: design
+  - date: '2026-12-24'
+    kind: implementation
 permalink: /fde/w01-idempotent-faq-ingestion/
 redirect_from:
   - /study/practice/
