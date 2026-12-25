@@ -4,6 +4,7 @@ title: "Experiments"
 permalink: /posts/
 redirect_from:
   - /study/
+  - /saved/
 ---
 
 <div class="page">
