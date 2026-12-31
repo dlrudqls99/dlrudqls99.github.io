@@ -4,15 +4,15 @@
    Sunset gradient #FF5C8A · #A855F7 · #FF9E57, teal #2DD4BF.
    (Replaced Scole Navy on 2026-11-23 at Kyungbin's request.) */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap');
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 
 :root {
   --sidebar-w: 264px;
   --toc-w: 200px;
   --content-w: 720px;
-  --font: 'Inter', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --font: 'Geist', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Geist Mono', 'SF Mono', Menlo, Consolas, monospace;
   --radius: 6px;
   --sunset: linear-gradient(92deg, #ff5c8a 0%, #a855f7 52%, #ff9e57 100%);
 }
@@ -352,6 +352,11 @@ pre {
   overflow-x: auto; line-height: 1.55;
 }
 pre code { padding: 0; background: none; border: 0; color: var(--fg); }
+/* Keep programming operators as individual source characters. */
+pre, code {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0, 'calt' 0;
+}
 div.highlight { margin: 0; }
 .highlighter-rouge pre.highlight { margin: 1.4em 0; }
 pre .copy {
