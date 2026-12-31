@@ -5,14 +5,16 @@ date: 2026-12-29
 categories: [fde]
 tags: [fde, rag, system-design, security, consistency]
 description: "Designing a tenant-isolated search API that remains safe when an asynchronously maintained FAQ index contains stale data."
-lab_stage: hypothesis
+lab_stage: experiment
 lab_sessions:
   - date: '2026-12-29'
     kind: design
+  - date: '2026-12-31'
+    kind: implementation
 permalink: /fde/w02-tenant-aware-retrieval/
 ---
 
-**Design hypothesis:** A search index can lag behind its source of truth, but it must not be allowed to decide which documents a user can see. Today's design discussion is complete; implementation and tests are still pending.
+**Experiment:** A search index can lag behind its source of truth, but it must not decide which documents a user can see. The December 29 design is now backed by a small sequential Python retrieval experiment completed on December 31. Production consistency guarantees remain unverified.
 
 ## Problem & goal
 {: #w02}
@@ -109,22 +111,92 @@ There is also an opposite failure: a new or updated document may not be present 
 
 ## Implementation
 
-Pending. The next coding session will model a membership table, tenant-scoped FAQ state, and an index that deliberately lags behind the database. I will test the retrieval boundary independently of the LLM.
+### December 31 — from design to code
+
+I modeled membership, the current FAQ state, and a deliberately stale index using Python dictionaries, sets, and a list of tuples. The goal was not to build a search engine, but to test the boundary between candidate retrieval and authorization.
+
+My first working function checked membership, tenant ownership, deletion state, and the version. It passed the three starter assertions. The following is the core of that first attempt (indentation normalized):
+
+```python
+def search(uid, tenant):
+    if tenant not in members[uid]:
+        return []
+
+    for i_tenant, i_faq, i_version in index:
+        if db[(i_tenant, i_faq)]["deleted"] != False or i_tenant != tenant:
+            continue
+        if i_version != db[(i_tenant, i_faq)]["v"]:
+            continue
+        return [(i_tenant, i_faq, i_version)]
+```
+
+The tests passed because each authorized search in the starter dataset had exactly one valid result. However, returning inside the loop stopped the search at its first valid candidate. If there were no valid candidates, the function fell through without returning a list. Direct dictionary access also raised a `KeyError` for unknown users or missing FAQ records.
+
+### Revised implementation
+
+After reviewing my attempt with Codex, I changed the function to collect all valid results, check tenant scope before looking up a candidate in the database, and use `.get()` for missing keys. Here is the final exercise, including its five assertions:
+
+```python
+members = {"u1": {"A"}, "u2": {"B"}}
+
+db = {
+    ("A", 1): {"v": 2, "deleted": True},
+    ("A", 2): {"v": 1, "deleted": False},
+    ("A", 3): {"v": 2, "deleted": False},
+    ("B", 1): {"v": 1, "deleted": False},
+}
+
+# (tenant, faq_id, version) search candidates
+index = [("A", 1, 1), ("A", 2, 1),
+         ("A", 3, 1), ("B", 1, 1)]
+
+def search(uid, tenant):
+    if tenant not in members.get(uid, set()):
+        return []
+
+    results = []
+    for i_tenant, i_faq, i_version in index:
+        if i_tenant != tenant:
+            continue
+        faq = db.get((i_tenant, i_faq))
+        if faq is None or faq["deleted"] or faq["v"] != i_version:
+            continue
+        results.append((i_tenant, i_faq, i_version))
+    return results
+
+assert search("u1", "A") == [("A", 2, 1)]
+assert search("u1", "B") == []
+assert search("u2", "B") == [("B", 1, 1)]
+assert search("unknown", "A") == []
+
+db[("A", 4)] = {"v": 1, "deleted": False}
+index.extend([("A", 4, 1), ("A", 5, 1)])
+assert search("u1", "A") == [("A", 2, 1), ("A", 4, 1)]
+```
+
+The first line of defense is membership: an unknown UID gets an empty set, so access is denied. Each candidate is then scoped to the requested tenant and looked up using a composite key. Candidates whose source row is missing, deleted, or at a different revision are skipped. Only the candidates that pass all checks are accumulated. This returns a list even when nothing matches.
+
+The exercise intentionally scans a small, mixed-tenant list and returns identifiers rather than document text. In production, the search engine itself should apply tenant and permission filters before ranking, with authoritative validation as a second gate.
 
 ## Tests & results
 
-No code has been run for W02 yet. These are planned assertions, not results.
+I ran `python3 fde-study/w02/search.py` on December 31. All five assertions in the revised script passed; a separate review re-ran the script successfully and executed four more assertions without modifying the original file.
 
-| Planned scenario | Expected result |
+| Scenario | Observed result |
 | --- | --- |
-| Authorized A user searches active A FAQ | Return A's current document |
-| A and B share FAQ ID 1 | Never return B's document to A |
-| A user requests B without membership | Reject before search |
-| A tombstone exists, old index entry remains | Exclude the stale candidate |
-| Active FAQ has a newer DB revision | Exclude mismatched index revision |
-| Replayed or retried index event | No resurrection or duplicate effect |
+| u1 searches A with a tombstone, a current FAQ, a stale revision, and an unrelated B candidate | A / 2 / v1 only |
+| u1 requests B without membership | Empty list |
+| u2 searches B, which shares FAQ ID 1 with A | B / 1 / v1 only |
+| Unknown user requests A | Empty list |
+| Two valid A results plus a missing A record | A / 2 / v1 and A / 4 / v1 |
+| Additional review: user belongs to both A and B, queries A | Only the two authorized A results |
+| Additional review: same user queries B | B / 1 / v1 only |
+| Additional review: authorized search with only invalid or unrelated candidates | Empty list, including a tombstone at the current revision |
+| Additional review: current A / 3 / v2 alongside stale v1 | Only A / 3 / v2 |
 
-Later, separate retrieval evaluation from answer evaluation. If the expected authorized source never reaches model context, that is a retrieval problem, not necessarily a generation problem.
+A separate exploratory check appended an identical valid candidate twice. The function returned that candidate twice. This is a real limitation of the current implementation if the result contract requires unique documents; it was not one of the nine passing assertions.
+
+These checks cover sequential filtering, not delivery of index events or concurrent changes to authorization. Later, separate retrieval evaluation from answer evaluation. If the expected authorized source never reaches model context, that is a retrieval problem, not necessarily a generation problem.
 
 ## What I learned
 
@@ -133,11 +205,14 @@ Later, separate retrieval evaluation from answer evaluation. If the expected aut
 - A tombstone protects against stale replays at ingestion and helps reject stale search results.
 - Index synchronization and search safety are separate concerns. Eventual consistency is acceptable for some retrieval latency, but security cannot depend on the index being fresh.
 - Consistency guarantees must describe what happens to concurrent operations, not only the sequential happy path.
+- Tuple unpacking makes the three parts of an index candidate explicit. `continue` skips the current candidate without ending the loop.
+- A dictionary's `.get()` can return a default for an absent key; using it here lets unknown users and missing source rows fail closed.
+- Collecting candidates with `append()` and returning after the loop makes the result a list of all valid matches instead of only the first result. Passing the initial assertions did not prove that the function handled multiple or zero valid results.
 
 ## Limitations & next steps
 
-This is an architecture hypothesis based on a real design discussion and a fictional example. There is no production database, real search engine, durable outbox, concurrency test or measured index lag yet. The diagrams describe proposed behavior, not an implemented system.
+This remains a sequential, in-memory exercise using fictional data. The diagrams describe the proposed architecture, not a deployed service. There is no real authentication, document-level ACL enforcement, database transaction, search engine, durable outbox, or measured index lag. The tests do not establish any guarantee about concurrent permission revocation or deletion. An index that has not yet caught up can also omit current documents. Duplicate valid candidates are not deduplicated.
 
-Next session: implement the small retrieval exercise with actual data and assertions, then revisit the consistency and authorization assumptions in the interview review.
+Next session: revisit these limitations in the interview review, especially how to define the consistency contract when authorization or deletion changes while retrieval is in progress.
 
-**Lab sessions:** Dec 29 — design discussion.
+**Lab sessions:** Dec 29 — design discussion; Dec 31 — implementation and sequential tests.
